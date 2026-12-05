@@ -6,8 +6,10 @@
 
 import {
   detectDroppedConstraintRupture,
+  hasUnnegatedFoil,
   isDeflockProtect,
   isExplicitOpenOrPartialScaffold,
+  mentionsTerm,
 } from "./integrity-agent.ts";
 
 export { isDeflockProtect, isExplicitOpenOrPartialScaffold };
@@ -167,9 +169,8 @@ export function checkDroppedConstraintRupture(lock: GlossaryLock, claim: string)
 export function checkSemanticIntegrity(lock: GlossaryLock, claim: string): IntegrityHit {
   const u = claim.toLowerCase().trim();
   const termLower = lock.term.toLowerCase();
-  const termSpaced = termLower.replace(/_/g, " ");
 
-  if (u.includes(termLower) || (termSpaced !== termLower && u.includes(termSpaced))) {
+  if (mentionsTerm(claim, lock.term)) {
     const dropped = checkDroppedConstraintRupture(lock, claim);
     if (dropped) {
       return {
@@ -184,7 +185,18 @@ export function checkSemanticIntegrity(lock: GlossaryLock, claim: string): Integ
         reroot: `Candidate semantic identity rupture (w != R): token '${lock.term}' retained while required eliminative constraint '${dropped}' was dropped. Mint a distinct term or restore '${dropped}'.`,
       };
     }
-    if (termLower === "logos" && (u.includes("arbitrary noise") || u.includes("social construct") || u.includes("human convention"))) {
+    const isDiagnosticReroot = /^inversion:/i.test(u);
+    if (
+      termLower === "logos" &&
+      !isDiagnosticReroot &&
+      hasUnnegatedFoil(claim, [
+        "arbitrary noise",
+        "human construct",
+        "social construct",
+        "social convention",
+        "human convention",
+      ])
+    ) {
       return {
         object: "semantic-integrity",
         law: "identity",
@@ -194,10 +206,15 @@ export function checkSemanticIntegrity(lock: GlossaryLock, claim: string): Integ
         usedAs: claim,
         deflection: "obtuse",
         action: "redirect",
-        reroot: "Inversion: Logos refers to antecedent ordering principles, not arbitrary social convention or noise. Reroot to respect antecedent constraint.",
+        reroot:
+          "Inversion: Logos refers to antecedent ordering principles, not arbitrary social convention or noise. Reroot to respect antecedent constraint.",
       };
     }
-    if (termLower === "telos" && (u.includes("random drift") || u.includes("empty artifact") || u.includes("meaningless"))) {
+    if (
+      termLower === "telos" &&
+      !isDiagnosticReroot &&
+      hasUnnegatedFoil(claim, ["random drift", "empty artifact", "meaningless"])
+    ) {
       return {
         object: "semantic-integrity",
         law: "identity",
@@ -207,10 +224,15 @@ export function checkSemanticIntegrity(lock: GlossaryLock, claim: string): Integ
         usedAs: claim,
         deflection: "obtuse",
         action: "redirect",
-        reroot: "Inversion: Telos defines directional orientation for outcome hierarchy, not random drift. Restore telic orientation.",
+        reroot:
+          "Inversion: Telos defines directional orientation for outcome hierarchy, not random drift. Restore telic orientation.",
       };
     }
-    if (termLower === "causal interaction" && (u.includes("passive observation") || u.includes("pure correlation") || u.includes("no friction"))) {
+    if (
+      termLower === "causal interaction" &&
+      !isDiagnosticReroot &&
+      hasUnnegatedFoil(claim, ["passive observation", "pure correlation", "no friction"])
+    ) {
       return {
         object: "semantic-integrity",
         law: "identity",
@@ -220,7 +242,8 @@ export function checkSemanticIntegrity(lock: GlossaryLock, claim: string): Integ
         usedAs: claim,
         deflection: "obtuse",
         action: "redirect",
-        reroot: "Inversion: Causal interaction requires environmental friction and directed action, not passive correlation.",
+        reroot:
+          "Inversion: Causal interaction requires environmental friction and directed action, not passive correlation.",
       };
     }
   }
@@ -331,14 +354,35 @@ export type EmpiricalEvidence = {
   relevanceScore: number;
 };
 
-function normalizeProvenanceSpan(raw: string): string {
-  let text = raw.normalize("NFKC").trim().replace(/^["'“”‘’`]+|["'“”‘’`]+$/g, "").trim();
-  if (/%[0-9A-Fa-f]{2}/.test(text)) {
+function stripOuterQuotesAndSentencePunct(s: string): string {
+  return s
+    .trim()
+    .replace(/^["'“”‘’`]+|["'“”‘’`]+$/g, "")
+    .trim()
+    .replace(/[.;:!?]+$/g, "")
+    .trim()
+    .replace(/^["'“”‘’`]+|["'“”‘’`]+$/g, "")
+    .trim();
+}
+
+function iterativeDecodeSpan(raw: string, maxPasses = 5): string {
+  let cur = raw;
+  for (let i = 0; i < maxPasses && /%[0-9A-Fa-f]{2}/.test(cur); i += 1) {
     try {
-      text = decodeURIComponent(text).normalize("NFKC").trim().replace(/^["'“”‘’`]+|["'“”‘’`]+$/g, "").trim();
+      const next = decodeURIComponent(cur);
+      if (next === cur) break;
+      cur = next;
     } catch {
-      // Preserve raw string when malformed percent sequence appears in prose
+      break;
     }
+  }
+  return cur;
+}
+
+function normalizeProvenanceSpan(raw: string): string {
+  let text = stripOuterQuotesAndSentencePunct(raw.normalize("NFKC"));
+  if (/%[0-9A-Fa-f]{2}/.test(text)) {
+    text = stripOuterQuotesAndSentencePunct(iterativeDecodeSpan(text).normalize("NFKC"));
   }
   const collapsed = text.replace(/\s+/g, " ").trim().toLowerCase();
   return /[\p{L}\p{N}]/u.test(collapsed) ? collapsed : "";

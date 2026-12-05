@@ -201,7 +201,6 @@ const RESOURCE_SEG = "(?!\\.\\.?(?:\\/|$))[A-Za-z0-9][A-Za-z0-9._-]*";
 const SERVING_CONFIG_RE = new RegExp(
   `^projects\\/${RESOURCE_SEG}\\/locations\\/${RESOURCE_SEG}\\/(?:collections\\/${RESOURCE_SEG}\\/)?(?:engines|dataStores)\\/${RESOURCE_SEG}\\/servingConfigs\\/${RESOURCE_SEG}$`,
 );
-const CANONICAL_DOC_URI_RE = /^(?:(?:gs|https?|s3|bq|file):\/\/[^\s]+|(?:urn|doi|arxiv):[^\s]+)$/i;
 
 function safeUriDecode(input: string): string {
   if (!/%[0-9A-Fa-f]{2}/.test(input)) return input;
@@ -210,6 +209,33 @@ function safeUriDecode(input: string): string {
   } catch {
     return input;
   }
+}
+
+function iterativeUriDecode(input: string, maxPasses = 5): string {
+  let cur = input;
+  for (let i = 0; i < maxPasses && /%[0-9A-Fa-f]{2}/.test(cur); i += 1) {
+    try {
+      const next = decodeURIComponent(cur);
+      if (next === cur) break;
+      cur = next;
+    } catch {
+      break;
+    }
+  }
+  return cur;
+}
+
+function isValidEndpointBase(rawBase: string): boolean {
+  if (/[\u0000-\u001f\u007f\s\\?#@]/.test(rawBase)) return false;
+  const decoded = iterativeUriDecode(rawBase);
+  if (/[\u0000-\u001f\u007f\s\\?#@]/.test(decoded)) return false;
+  const m = decoded.match(/^https?:\/\/([A-Za-z0-9][A-Za-z0-9.-]*(?::\d+)?)(?:\/([A-Za-z0-9._/-]*))?$/i);
+  if (!m) return false;
+  if (m[2]) {
+    const segs = m[2].split("/").filter((s) => s.length > 0);
+    if (segs.some((seg) => seg === "." || seg === "..")) return false;
+  }
+  return true;
 }
 
 function asRecord(val: unknown): Record<string, unknown> {
@@ -282,7 +308,7 @@ export function buildVertexSearchEndpoint(options?: VertexSearchOptions): string
   let baseEndpoint: string;
   if (options?.apiEndpoint && options.apiEndpoint.trim().length > 0) {
     baseEndpoint = options.apiEndpoint.trim().replace(/\/+$/, "");
-    if (!/^https?:\/\/[A-Za-z0-9.-]+(?::\d+)?(?:\/[A-Za-z0-9._/-]*)?$/.test(baseEndpoint)) {
+    if (!isValidEndpointBase(baseEndpoint)) {
       throw new Error(`Invalid Discovery Engine apiEndpoint: ${options.apiEndpoint}`);
     }
   } else if (location === "global") {
@@ -348,18 +374,21 @@ export function buildVertexSearchRequestBody(
   return body;
 }
 
-export function normalizeProvenanceText(input: string): string {
-  let cleaned = input
-    .normalize("NFKC")
+function stripOuterQuotesAndSentencePunct(s: string): string {
+  return s
+    .trim()
+    .replace(/^["'“”‘’`]+|["'“”‘’`]+$/g, "")
+    .trim()
+    .replace(/[.;:!?]+$/g, "")
     .trim()
     .replace(/^["'“”‘’`]+|["'“”‘’`]+$/g, "")
     .trim();
+}
+
+export function normalizeProvenanceText(input: string): string {
+  let cleaned = stripOuterQuotesAndSentencePunct(input.normalize("NFKC"));
   if (/%[0-9A-Fa-f]{2}/.test(cleaned)) {
-    cleaned = safeUriDecode(cleaned)
-      .normalize("NFKC")
-      .trim()
-      .replace(/^["'“”‘’`]+|["'“”‘’`]+$/g, "")
-      .trim();
+    cleaned = stripOuterQuotesAndSentencePunct(iterativeUriDecode(cleaned).normalize("NFKC"));
   }
   const collapsed = cleaned.replace(/\s+/g, " ").trim().toLowerCase();
   return /[\p{L}\p{N}]/u.test(collapsed) ? collapsed : "";
@@ -375,13 +404,74 @@ export function isTautologicalInterpretation(
   return qNorm === dNorm;
 }
 
+function hasDotTraversalSegment(rawPath: string): boolean {
+  const pathOnly = rawPath.split(/[?#]/)[0] ?? "";
+  return pathOnly
+    .split("/")
+    .some((seg) => seg === "." || seg === "..");
+}
+
+function isValidDecodedDocUri(decoded: string): boolean {
+  if (/[\u0000-\u001f\u007f\\]/.test(decoded)) return false;
+
+  const bucketMatch = decoded.match(/^(?:gs|s3|bq):\/\/([A-Za-z0-9][A-Za-z0-9._-]*)\/(.+)$/i);
+  if (bucketMatch) {
+    const objPath = bucketMatch[2].trim();
+    if (!objPath || objPath.startsWith("/") || hasDotTraversalSegment(objPath)) {
+      return false;
+    }
+    return true;
+  }
+
+  const httpMatch = decoded.match(/^https?:\/\/([A-Za-z0-9][A-Za-z0-9.-]*(?::\d+)?)(?:\/(.*))?$/i);
+  if (httpMatch) {
+    const rest = httpMatch[2] ?? "";
+    if (rest && hasDotTraversalSegment(rest)) {
+      return false;
+    }
+    return true;
+  }
+
+  const fileMatch = decoded.match(/^file:\/\/(?:localhost)?(\/[^\s?#]+)$/i);
+  if (fileMatch) {
+    const filePath = fileMatch[1];
+    if (hasDotTraversalSegment(filePath)) return false;
+    if (
+      /^\/(?:etc|proc|sys|root|dev|boot|var\/run|run|opt\/antigravity\/tokens)(?:\/|$)/i.test(
+        filePath,
+      )
+    ) {
+      return false;
+    }
+    return true;
+  }
+
+  const urnMatch = decoded.match(/^(?:urn|doi|arxiv):([^\s]+)$/i);
+  if (urnMatch) {
+    const body = urnMatch[1];
+    if (!body || body.startsWith("//") || body.split(/[/:?#]/).some((seg) => seg === "..")) {
+      return false;
+    }
+    return true;
+  }
+
+  return false;
+}
+
 function normalizeCandidateDocUri(raw: unknown): string | null {
   let str = nonEmptyString(raw);
   if (!str) return null;
-  if (/^(?:gs|https?|s3|bq|file)%3A%2F%2F/i.test(str)) {
-    str = safeUriDecode(str).trim();
+  if (
+    /^(?:gs|https?|s3|bq|file)(?:%25)*%3A(?:%25)*%2F(?:%25)*%2F/i.test(str) ||
+    /^(?:urn|doi|arxiv)(?:%25)*%3A/i.test(str)
+  ) {
+    str = iterativeUriDecode(str).trim();
   }
-  if (!CANONICAL_DOC_URI_RE.test(str)) {
+  if (/[\u0000-\u001f\u007f\s\\]/.test(str)) {
+    return null;
+  }
+  const decoded = iterativeUriDecode(str);
+  if (!isValidDecodedDocUri(decoded)) {
     return null;
   }
   return str;
@@ -517,10 +607,19 @@ function lookupSourceArtifact(
     const exact = sourceArtifacts[primaryDoc];
     if (typeof exact === "string") return exact;
   }
-  const decoded = safeUriDecode(primaryDoc);
+  const decoded = iterativeUriDecode(primaryDoc);
   if (decoded !== primaryDoc && Object.prototype.hasOwnProperty.call(sourceArtifacts, decoded)) {
     const decHit = sourceArtifacts[decoded];
     if (typeof decHit === "string") return decHit;
+  }
+  const singleDecoded = safeUriDecode(primaryDoc);
+  if (
+    singleDecoded !== primaryDoc &&
+    singleDecoded !== decoded &&
+    Object.prototype.hasOwnProperty.call(sourceArtifacts, singleDecoded)
+  ) {
+    const singleHit = sourceArtifacts[singleDecoded];
+    if (typeof singleHit === "string") return singleHit;
   }
   try {
     const encoded = encodeURI(decoded);

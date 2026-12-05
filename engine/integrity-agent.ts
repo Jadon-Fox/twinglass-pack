@@ -64,16 +64,67 @@ function escapeRegExp(s: string): string {
 }
 
 function phrasePattern(phrase: string): string {
-  return escapeRegExp(phrase.trim()).replace(/[\s_]+/g, "[\\s_-]+");
+  const tokens = phrase
+    .trim()
+    .split(/[\s_]+/)
+    .filter(Boolean);
+  if (tokens.length === 0) return "";
+  return tokens
+    .map((tok, idx) => {
+      const esc = escapeRegExp(tok);
+      if (idx === tokens.length - 1 && /^[A-Za-z]{4,}$/.test(tok) && !tok.endsWith("s")) {
+        return `${esc}s?`;
+      }
+      return esc;
+    })
+    .join("[\\s_-]+");
 }
 
-function mentionsTerm(text: string, term: string): boolean {
+export function mentionsTerm(text: string, term: string): boolean {
   const t = term.trim();
   if (!t) return false;
-  const lower = text.toLowerCase();
-  if (lower.includes(t.toLowerCase())) return true;
-  const spaced = t.replace(/_/g, " ").toLowerCase();
-  return spaced !== t.toLowerCase() && lower.includes(spaced);
+  const pat = phrasePattern(t);
+  if (!pat) return false;
+  const re = new RegExp(
+    `(?<![\\p{L}\\p{M}\\p{N}_])(?:(anti|non|un|sub|super|counter|pseudo|quasi|meta|mis)-)?(${pat})(?![\\p{L}\\p{M}\\p{N}_])`,
+    "giu",
+  );
+  for (const m of text.matchAll(re)) {
+    if (!m[1]) return true;
+  }
+  return false;
+}
+
+export function isNegatedFoilAt(unit: string, matchIndex: number): boolean {
+  const before = unit.slice(Math.max(0, matchIndex - 96), matchIndex);
+  if (
+    /\b(?:not|never|neither|nor|unlike|versus|vs\.?|contrary\s+to|rather\s+than|instead\s+of|distinct\s+from|opposed\s+to|free\s+(?:of|from)|reject(?:s|ed|ing)?|refus(?:es?|ed|ing)|forbid(?:s|den|ding)?|prohibit(?:s|ed|ing)?|den(?:y|ies|ied|ying)|rul(?:es?|ed|ing)\s+out)\s+(?:(?:a|an|any|the|mere|pure|simple|arbitrary|empty|passive|random|human|social|operable|as|to\s+be|being|ever)\s+)*(?:[\p{L}\p{M}\p{N}_’-]+(?:\s+[\p{L}\p{M}\p{N}_’-]+){0,3}\s+(?:or|nor|and)\s+(?:(?:a|an|any|the|mere|pure|simple|arbitrary|empty|passive|random|human|social|operable|as|not|never)\s+)*)?$/iu.test(
+      before,
+    )
+  ) {
+    return true;
+  }
+  return /\b(?:is\s+not|are\s+not|isn't|aren't|was\s+not|were\s+not|cannot\s+be|can't\s+be|could\s+not\s+be|couldn't\s+be|must\s+not\s+be|should\s+not\s+be|never\s+(?:is|be|was|were|means?|meant|treats?|treated|equates?|reduces?|holds?)|(?:do\s+not|don't|does\s+not|doesn't|did\s+not|didn't|cannot|can't|must\s+not|should\s+not|never)\s+(?:ever\s+)?(?:treat|view|regard|consider|define|equate|reduce|call|hold|use|confuse|conflate)(?:\s+[\p{L}\p{M}\p{N}_’-]+){0,4}?(?:\s+(?:as|with|to))?|(?:false|untrue|incorrect|wrong|impossible)\s+that\s+[^.;?!]{1,60}\b(?:is|are|means?|equals?))\s*(?:(?:a|an|any|the|mere|pure|simple|arbitrary)\s+)*$/iu.test(
+    before,
+  );
+}
+
+export function hasUnnegatedFoil(text: string, foilPatterns: readonly (string | RegExp)[]): boolean {
+  const units = splitClaimUnits(text);
+  for (const unit of units) {
+    for (const foil of foilPatterns) {
+      const re =
+        typeof foil === "string"
+          ? new RegExp(`(?<![\\p{L}\\p{M}\\p{N}_])${phrasePattern(foil)}(?![\\p{L}\\p{M}\\p{N}_])`, "giu")
+          : new RegExp(foil.source, foil.flags.includes("g") ? foil.flags : `${foil.flags}g`);
+      for (const m of unit.matchAll(re)) {
+        if (!isNegatedFoilAt(unit, m.index ?? 0)) {
+          return true;
+        }
+      }
+    }
+  }
+  return false;
 }
 
 function isGlossaryDefinitionLine(line: string): boolean {
@@ -165,17 +216,33 @@ export function isDeflockProtect(line: string): boolean {
 }
 
 export function isExplicitOpenOrPartialScaffold(line: string): boolean {
-  return (
+  const hasExplicitScaffoldMarker =
     /\b(?:zone\s*2a|partial\s+(?:scaffold|definition|articulation|account|lock)|upward\s+scaffold|provisional\s+(?:scaffold|partial|sense)|working\s+scaffold|incomplete\s+scaffold)\b/i.test(
       line,
     ) ||
-    /\b(?:status\s*(?:is|remains|:|=)\s*open|remains?\s+open|marked\s+(?:as\s+)?open|left\s+open|stays?\s+open|epistemic(?:ally)?\s+open|open\s+pending)\b/i.test(
+    /\[\s*(?:open|status\s*:\s*open|partial(?:\s+scaffold)?)\s*\]|\(\s*(?:open|status\s*:\s*open|partial(?:\s+scaffold)?)\s*\)/i.test(
       line,
-    ) ||
-    /\[\s*(?:open|partial(?:\s+scaffold)?)\s*\]|\(\s*(?:open|partial(?:\s+scaffold)?)\s*\)/i.test(
+    );
+  const hasExhaustiveReducer =
+    /\b(?:(?:just|simply|merely|only|solely|purely|exclusively)\s+means|is\s+(?:just|simply|merely|only|solely|purely|exclusively|nothing\s+more\s+than|nothing\s+but)|boils?\s+down\s+to)\b/i.test(
       line,
-    )
-  );
+    );
+  if (hasExplicitScaffoldMarker && !hasExhaustiveReducer) {
+    return true;
+  }
+  if (hasExhaustiveReducer) {
+    return false;
+  }
+  const openStatusRe =
+    /\b(?:status\s*(?:is|remains|:|=)\s*open|remains?\s+open|marked\s+(?:as\s+)?open|left\s+open|stays?\s+open|epistemic(?:ally)?\s+open|open\s+pending)\b(?!\s+(?:on|for|in)\s+(?:ticket|issue|pr|bug|port|socket|network|channel|thread)\b)/gi;
+  for (const m of line.matchAll(openStatusRe)) {
+    const idx = m.index ?? 0;
+    const before = line.slice(Math.max(0, idx - 24), idx);
+    if (!/\b(?:not|never|no\s+longer)\s+$/i.test(before)) {
+      return true;
+    }
+  }
+  return false;
 }
 
 function isContrapositiveLockEnforcement(unit: string, term: string): boolean {
@@ -214,6 +281,18 @@ const MOD_SOURCE =
   "(?:now|here|merely|simply|completely|entirely|wholly|largely|effectively|essentially|strictly|purely|treated\\s+as|considered(?:\\s+to\\s+be)?|deemed(?:\\s+to\\s+be)?|regarded\\s+as|viewed\\s+as)";
 const DEMOTED_SOURCE =
   "(?:dropped|ignored|omitted|optional|dispensable|unnecessary|secondary|eliminated|excluded|discarded|bypassed|skipped|removed|suppressed|waived|non-?essential|inessential|non-?binding|incidental|ancillary|peripheral|superfluous|redundant|irrelevant|unneeded|not\\s+required|not\\s+needed|not\\s+necessary|not\\s+essential|no\\s+longer\\s+(?:required|needed|necessary|binding|essential)|set\\s+aside)";
+
+function hasConstraintPreservedInSpan(span: string, constraint: string): boolean {
+  const cTrim = constraint.trim();
+  if (!cTrim) return true;
+  const re = new RegExp(`(?<![\\p{L}\\p{M}\\p{N}_])${phrasePattern(cTrim)}(?![\\p{L}\\p{M}\\p{N}_])`, "giu");
+  for (const m of span.matchAll(re)) {
+    if (!isNegatedFoilAt(span, m.index ?? 0)) {
+      return true;
+    }
+  }
+  return false;
+}
 
 export function detectDroppedConstraintRupture(
   lock: ReferentialConstraintLock,
@@ -305,10 +384,18 @@ export function detectDroppedConstraintRupture(
       // Family 2a: post-copula demotion/negation predicates
       const postCopulaRe = new RegExp(
         `(?<=^|[^a-z0-9_])${cPat}(?:\\s+(?:requirement|requirements|constraint|constraints|condition|conditions|criterion|criteria|term|factor))?\\s+${COPULA_SOURCE}(?:\\s+${MOD_SOURCE}){0,3}\\s+${DEMOTED_SOURCE}(?=$|[^a-z0-9_])`,
-        "i",
+        "gi",
       );
-      if (postCopulaRe.test(line)) {
-        return rawConstraint;
+      for (const pm of line.matchAll(postCopulaRe)) {
+        const pIdx = pm.index ?? 0;
+        const beforePost = line.slice(Math.max(0, pIdx - 64), pIdx);
+        if (
+          !/\b(?:never|not|neither|nor|(?:false|untrue|incorrect|impossible|inconceivable)\s+that|(?:never|do\s+not|don't|does\s+not|doesn't|cannot|can't|must\s+not|should\s+not)\s+(?:ever\s+)?(?:claim|pretend|say|assert|assume|suppose|hold|accept)\s+that)\s*(?:(?:the|a|an|its|our|any)\s+)?$/i.test(
+            beforePost,
+          )
+        ) {
+          return rawConstraint;
+        }
       }
 
       // Family 2b: active treat(s)/consider(s)/deem(s) <c> as optional/secondary/dispensable
@@ -347,14 +434,24 @@ export function detectDroppedConstraintRupture(
         const pTrim = ptr.trim();
         if (!pTrim) continue;
         const pPat = phrasePattern(pTrim);
-        const converseRe = new RegExp(
-          `(?:\\b(?:any|every|all|each|whatever\\s+is(?:\\s+a|\\s+an)?)\\s+(?:mere\\s+|pure\\s+|simple\\s+)?${pPat}\\b[^.;\\n]{0,80}\\b(?:is|are|counts?\\s+as|equals?|equates?\\s+to|constitutes?|qualifies\\s+as)\\s+(?:a\\s+|an\\s+|the\\s+)?${tPat}|(?<=^|[^a-z0-9_])${pPat}\\s+alone\\s+(?:is|counts?\\s+as|suffices?\\s+for|establishes|equals?)\\s+(?:a\\s+|an\\s+|the\\s+)?${tPat})(?=$|[^a-z0-9_])`,
+        const aloneRe = new RegExp(
+          `(?<=^|[^a-z0-9_])(${pPat})\\s+alone\\s+(?:is|counts?\\s+as|suffices?\\s+for|establishes|equals?)\\s+(?:a\\s+|an\\s+|the\\s+)?${tPat}(?=$|[^a-z0-9_])`,
           "i",
         );
-        if (converseRe.test(line)) {
-          const missing = constraints.find(
-            (c) => c.trim() && !new RegExp(phrasePattern(c), "i").test(line),
-          );
+        const aloneMatch = line.match(aloneRe);
+        if (aloneMatch) {
+          const subjectSpan = aloneMatch[1] ?? "";
+          const missing = constraints.find((c) => c.trim() && !hasConstraintPreservedInSpan(subjectSpan, c));
+          if (missing) return missing;
+        }
+        const quantConverseRe = new RegExp(
+          `\\b(?:any|every|all|each|whatever\\s+is(?:\\s+a|\\s+an)?)\\s+(?:mere\\s+|pure\\s+|simple\\s+)?${pPat}\\b[^.;\\n]{0,80}\\b(?:is|are|counts?\\s+as|equals?|equates?\\s+to|constitutes?|qualifies\\s+as)\\s+(?:a\\s+|an\\s+|the\\s+)?${tPat}(?=$|[^a-z0-9_])`,
+          "i",
+        );
+        const quantMatch = line.match(quantConverseRe);
+        if (quantMatch) {
+          const subjectSpan = quantMatch[0];
+          const missing = constraints.find((c) => c.trim() && !hasConstraintPreservedInSpan(subjectSpan, c));
           if (missing) return missing;
         }
       }
@@ -363,17 +460,21 @@ export function detectDroppedConstraintRupture(
         `(?<=^|[^a-z0-9_])${tPat}\\s+(?:is\\s+defined\\s+(?:solely|merely|simply|purely|exclusively|only)?\\s*as|is\\s+redefined\\s+as|(?:just|simply|merely|only)\\s+means|means\\s+(?:solely|merely|simply|purely|only|nothing\\s+more\\s+than|nothing\\s+but)|equates?\\s+(?:solely\\s+|merely\\s+|simply\\s+|directly\\s+)?to|is\\s+(?:identical|equivalent|synonymous)\\s+(?:to|with)|reduces?\\s+to|boils?\\s+down\\s+to|amounts?\\s+to|is\\s+(?:merely|simply|solely|purely|exclusively|just|only|nothing\\s+more\\s+than|nothing\\s+but)|:=)`,
         "i",
       );
-      const bareReductiveSense =
-        !requireTerm &&
-        /^(?:merely|simply|solely|purely|exclusively|just|only|nothing\s+more\s+than|nothing\s+but)\b/i.test(
-          line,
-        );
+      const redMatch = line.match(reductiveDefRe);
+      const bareRedMatch = !requireTerm
+        ? line.match(/^(?:merely|simply|solely|purely|exclusively|just|only|nothing\s+more\s+than|nothing\s+but)\b/i)
+        : null;
+      const rhsSpan = redMatch
+        ? line.slice((redMatch.index ?? 0) + redMatch[0].length)
+        : bareRedMatch
+          ? line.slice(bareRedMatch[0].length)
+          : null;
       if (
-        (reductiveDefRe.test(line) || bareReductiveSense) &&
-        pointers.some((p) => p.trim() && new RegExp(phrasePattern(p), "i").test(line))
+        rhsSpan !== null &&
+        pointers.some((p) => p.trim() && new RegExp(phrasePattern(p), "i").test(rhsSpan))
       ) {
         const missing = constraints.find(
-          (c) => c.trim() && !new RegExp(phrasePattern(c), "i").test(line),
+          (c) => c.trim() && !hasConstraintPreservedInSpan(rhsSpan, c),
         );
         if (missing) return missing;
       }
@@ -403,7 +504,13 @@ export function judgeUse(lock: GlossaryLock, usedAs: string): IntegrityHit {
   if (u === d) {
     return hit("semantic-integrity", "identity", "none", lock.term, lock.def, usedAs, "none", "hold", "");
   }
-  if (/\bboth\b.*\bnot\b|\bis and is not\b|\band not\b/.test(u) && term === "p_l") {
+  const isDiagnosticReroot = /^(?:subversion|inversion):/i.test(u);
+  if (
+    term === "p_l" &&
+    !isDiagnosticReroot &&
+    (/\bboth\b[^.;?!]*\bnot\b|\bis\s+and\s+is\s+not\b/.test(u) ||
+      /\bis\s+([a-z0-9_-]+(?:\s+[a-z0-9_-]+){0,2})\s+and\s+(?:is\s+)?not[\s-]+\1\b/.test(u))
+  ) {
     return hit(
       "semantic-integrity",
       "non-contradiction",
@@ -416,7 +523,11 @@ export function judgeUse(lock: GlossaryLock, usedAs: string): IntegrityHit {
       "Subversion: P_L held as A and not-A. Reference stays residual-path capacity. Drop the other.",
     );
   }
-  if (/in between|something in between|sort of both|vague third/.test(u) && term === "p_l") {
+  if (
+    term === "p_l" &&
+    !isDiagnosticReroot &&
+    hasUnnegatedFoil(usedAs, [/\b(?:something\s+in\s+between|in\s+between|sort\s+of\s+both|vague\s+third)\b/i])
+  ) {
     return hit(
       "semantic-integrity",
       "excluded-middle",
@@ -431,7 +542,11 @@ export function judgeUse(lock: GlossaryLock, usedAs: string): IntegrityHit {
   }
   if (
     term === "p_l" &&
-    /\b(greedy|top-?p|top-?k|nucleus|argmax|highest (logit|probabilit))\b/.test(u)
+    !isDiagnosticReroot &&
+    hasUnnegatedFoil(usedAs, [
+      /\b(?:greedy|top-?p|top-?k|nucleus|argmax|highest\s+(?:logit|probabilit\w*))\b/i,
+    ]) &&
+    !/\boperable\s+knobs?\b[^.;?!]*\bnot\s+(?:the\s+path|p_l)\b/i.test(u)
   ) {
     return hit(
       "semantic-integrity",
@@ -445,7 +560,13 @@ export function judgeUse(lock: GlossaryLock, usedAs: string): IntegrityHit {
       "Inversion: path capacity is Find → Maintain (pathing) → Let-fail. Greedy/top-p are operable knobs, not the path. Not Price’s Law as master.",
     );
   }
-  if (term === "p_l" && /\b(hold the token|holding the token|vital token set)\b/.test(u)) {
+  if (
+    term === "p_l" &&
+    !isDiagnosticReroot &&
+    hasUnnegatedFoil(usedAs, [
+      /\b(?:hold\s+(?:a\s+|the\s+)?token|holding\s+(?:a\s+|the\s+)?token|vital\s+token\s+set)\b/i,
+    ])
+  ) {
     return hit(
       "semantic-integrity",
       "identity",
@@ -459,7 +580,10 @@ export function judgeUse(lock: GlossaryLock, usedAs: string): IntegrityHit {
     );
   }
   const treatsErankAsPl =
-    term === "p_l" && /erank|singular.?value|svd/.test(u) && !/never erank/.test(u);
+    term === "p_l" &&
+    !isDiagnosticReroot &&
+    hasUnnegatedFoil(usedAs, [/\b(?:erank(?:-proxy)?|singular[\s-]?value(?:\s+proxy)?|svd)\b/i]) &&
+    !/\berank(?:-proxy)?\s+is\s+track\s+w\s+ore\b/i.test(u);
   if (treatsErankAsPl) {
     return hit(
       "semantic-integrity",

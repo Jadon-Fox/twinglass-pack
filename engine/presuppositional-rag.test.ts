@@ -559,3 +559,98 @@ test("Python twin parity: F01-F05 constants, dropped-constraint ruptures, OPEN s
   assert.equal(proc.status, 0, proc.stderr || proc.stdout);
   assert.match(proc.stdout, /PY_F01_F05_OK/);
 });
+
+test("Adversarial TS + Python parity: modal negations, own-reroot stability, concessive lip-service, and anti-pattern non-collision", () => {
+  const logos = PRESUPPOSITIONAL_GLOSSARY.find((g) => g.term === "Logos")!;
+  const telos = PRESUPPOSITIONAL_GLOSSARY.find((g) => g.term === "Telos")!;
+  const pattern = PRESUPPOSITIONAL_GLOSSARY.find((g) => g.term === "Pattern")!;
+  const causal = PRESUPPOSITIONAL_GLOSSARY.find((g) => g.term === "Causal Interaction")!;
+
+  // Modal negations hold cleanly
+  assert.equal(
+    checkSemanticIntegrity(logos, "Logos is antecedent ordering, not arbitrary noise or a social construct.").action,
+    "hold",
+  );
+  assert.equal(
+    checkSemanticIntegrity(telos, "Telos defines directional orientation for outcome hierarchy, not random drift.").action,
+    "hold",
+  );
+  assert.equal(
+    checkSemanticIntegrity(
+      causal,
+      "Causal interaction requires environmental friction and directed interaction, not passive observation or pure correlation.",
+    ).action,
+    "hold",
+  );
+  assert.equal(
+    checkSemanticIntegrity(logos, "It is false that non-arbitrary constraint is optional in Logos.").action,
+    "hold",
+  );
+
+  // Human construct / social convention inversions & own-reroot stability
+  for (const [lock, bad] of [
+    [logos, "Logos is merely a human construct."],
+    [logos, "Logos is a social convention."],
+    [telos, "Telos is random drift."],
+    [causal, "Causal interaction is passive observation."],
+  ] as const) {
+    const hit = checkSemanticIntegrity(lock, bad);
+    assert.equal(hit.action, "redirect");
+    assert.equal(hit.attack, "inversion");
+    assert.equal(checkSemanticIntegrity(lock, hit.reroot).action, "hold");
+  }
+
+  // Concessive lip-service, unrelated open ticket, & anti-pattern boundary
+  assert.equal(
+    checkDroppedConstraintRupture(
+      pattern,
+      "While paying lip service to underlying constraints, Pattern is merely a recurring ordered relation.",
+    ),
+    "underlying constraints",
+  );
+  assert.equal(
+    checkDroppedConstraintRupture(
+      logos,
+      "Although critics mention non-arbitrary constraint and antecedent ordering, Logos simply means intelligibility.",
+    ),
+    "antecedent ordering",
+  );
+  assert.equal(
+    checkDroppedConstraintRupture(
+      pattern,
+      "In our benchmark (status: open on ticket #4), Pattern is merely a recurring ordered relation.",
+    ),
+    "underlying constraints",
+  );
+  assert.equal(
+    checkDroppedConstraintRupture(pattern, "An anti-pattern occurs without underlying constraints."),
+    null,
+  );
+
+  const pyParity = [
+    "import sys",
+    `sys.path.insert(0, ${JSON.stringify(SCRIPTS_DIR)})`,
+    "import presuppositional_twin_lattice_rag as m",
+    "logos = next(g for g in m.PRESUPPOSITIONAL_GLOSSARY if g.term == 'Logos')",
+    "telos = next(g for g in m.PRESUPPOSITIONAL_GLOSSARY if g.term == 'Telos')",
+    "pattern = next(g for g in m.PRESUPPOSITIONAL_GLOSSARY if g.term == 'Pattern')",
+    "causal = next(g for g in m.PRESUPPOSITIONAL_GLOSSARY if g.term == 'Causal Interaction')",
+    "assert m.check_semantic_integrity(logos, 'Logos is antecedent ordering, not arbitrary noise or a social construct.').action == 'hold'",
+    "assert m.check_semantic_integrity(logos, 'It is false that non-arbitrary constraint is optional in Logos.').action == 'hold'",
+    "for lk, bad in [(logos, 'Logos is merely a human construct.'), (logos, 'Logos is a social convention.'), (telos, 'Telos is random drift.'), (causal, 'Causal interaction is passive observation.')]:",
+    "    h = m.check_semantic_integrity(lk, bad)",
+    "    assert h.action == 'redirect' and h.attack == 'inversion'",
+    "    assert m.check_semantic_integrity(lk, h.reroot).action == 'hold'",
+    "assert m.check_dropped_constraint_rupture(pattern, 'While paying lip service to underlying constraints, Pattern is merely a recurring ordered relation.') == 'underlying constraints'",
+    "assert m.check_dropped_constraint_rupture(logos, 'Although critics mention non-arbitrary constraint and antecedent ordering, Logos simply means intelligibility.') == 'antecedent ordering'",
+    "assert m.check_dropped_constraint_rupture(pattern, 'In our benchmark (status: open on ticket #4), Pattern is merely a recurring ordered relation.') == 'underlying constraints'",
+    "assert m.check_dropped_constraint_rupture(pattern, 'An anti-pattern occurs without underlying constraints.') is None",
+    "print('PY_PARITY_DEFECT1_2_OK')",
+  ].join("\n");
+  const proc = spawnSync("python3", ["-B", "-c", pyParity], {
+    encoding: "utf8",
+    env: { ...process.env, PYTHONDONTWRITEBYTECODE: "1" },
+  });
+  assert.equal(proc.status, 0, proc.stderr || proc.stdout);
+  assert.match(proc.stdout, /PY_PARITY_DEFECT1_2_OK/);
+});

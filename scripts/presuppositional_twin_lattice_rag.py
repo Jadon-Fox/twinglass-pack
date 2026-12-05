@@ -218,19 +218,61 @@ class IntegrityHit:
 
 
 def _phrase_pattern(phrase: str) -> str:
-    tokens = [re.escape(tok) for tok in re.split(r"[\s_]+", phrase.strip()) if tok]
-    return r"[\s_-]+".join(tokens)
+    raw_tokens = [tok for tok in re.split(r"[\s_]+", phrase.strip()) if tok]
+    if not raw_tokens:
+        return ""
+    out: List[str] = []
+    for idx, tok in enumerate(raw_tokens):
+        esc = re.escape(tok)
+        if idx == len(raw_tokens) - 1 and re.match(r"^[A-Za-z]{4,}$", tok) and not tok.endswith("s"):
+            out.append(f"{esc}s?")
+        else:
+            out.append(esc)
+    return r"[\s_-]+".join(out)
 
 
 def _mentions_term(text: str, term: str) -> bool:
     t = term.strip()
     if not t:
         return False
-    lower = text.lower()
-    if t.lower() in lower:
+    pat = _phrase_pattern(t)
+    if not pat:
+        return False
+    re_term = re.compile(
+        rf"(?<![\w\u0300-\u036f])(?:(?P<pfx>anti|non|un|sub|super|counter|pseudo|quasi|meta|mis)-)?(?P<body_>{pat})(?![\w\u0300-\u036f])",
+        re.IGNORECASE,
+    )
+    return any(not m.group("pfx") for m in re_term.finditer(text))
+
+
+def _is_negated_foil_at(unit: str, match_index: int) -> bool:
+    before = unit[max(0, match_index - 96):match_index]
+    if re.search(
+        r"\b(?:not|never|neither|nor|unlike|versus|vs\.?|contrary\s+to|rather\s+than|instead\s+of|distinct\s+from|opposed\s+to|free\s+(?:of|from)|reject(?:s|ed|ing)?|refus(?:es?|ed|ing)|forbid(?:s|den|ding)?|prohibit(?:s|ed|ing)?|den(?:y|ies|ied|ying)|rul(?:es?|ed|ing)\s+out)\s+(?:(?:a|an|any|the|mere|pure|simple|arbitrary|empty|passive|random|human|social|operable|as|to\s+be|being|ever)\s+)*(?:[\w\u0300-\u036f’-]+(?:\s+[\w\u0300-\u036f’-]+){0,3}\s+(?:or|nor|and)\s+(?:(?:a|an|any|the|mere|pure|simple|arbitrary|empty|passive|random|human|social|operable|as|not|never)\s+)*)?$",
+        before,
+        re.IGNORECASE,
+    ):
         return True
-    spaced = t.replace("_", " ").lower()
-    return spaced != t.lower() and spaced in lower
+    return bool(
+        re.search(
+            r"\b(?:is\s+not|are\s+not|isn't|aren't|was\s+not|were\s+not|cannot\s+be|can't\s+be|could\s+not\s+be|couldn't\s+be|must\s+not\s+be|should\s+not\s+be|never\s+(?:is|be|was|were|means?|meant|treats?|treated|equates?|reduces?|holds?)|(?:do\s+not|don't|does\s+not|doesn't|did\s+not|didn't|cannot|can't|must\s+not|should\s+not|never)\s+(?:ever\s+)?(?:treat|view|regard|consider|define|equate|reduce|call|hold|use|confuse|conflate)(?:\s+[\w\u0300-\u036f’-]+){0,4}?(?:\s+(?:as|with|to))?|(?:false|untrue|incorrect|wrong|impossible)\s+that\s+[^.;?!]{1,60}\b(?:is|are|means?|equals?))\s*(?:(?:a|an|any|the|mere|pure|simple|arbitrary)\s+)*$",
+            before,
+            re.IGNORECASE,
+        )
+    )
+
+
+def _has_unnegated_foil(text: str, foil_phrases: List[str]) -> bool:
+    for unit in _split_claim_units(text):
+        for foil in foil_phrases:
+            pat = _phrase_pattern(foil)
+            if not pat:
+                continue
+            foil_re = re.compile(rf"(?<![\w\u0300-\u036f]){pat}(?![\w\u0300-\u036f])", re.IGNORECASE)
+            for m in foil_re.finditer(unit):
+                if not _is_negated_foil_at(unit, m.start()):
+                    return True
+    return False
 
 
 def _is_glossary_definition_line(line: str) -> bool:
@@ -342,23 +384,38 @@ def is_deflock_protect(line: str) -> bool:
 
 
 def is_explicit_open_or_partial_scaffold(line: str) -> bool:
-    return bool(
+    has_explicit_scaffold = bool(
         re.search(
             r"\b(?:zone\s*2a|partial\s+(?:scaffold|definition|articulation|account|lock)|upward\s+scaffold|provisional\s+(?:scaffold|partial|sense)|working\s+scaffold|incomplete\s+scaffold)\b",
             line,
             re.IGNORECASE,
         )
         or re.search(
-            r"\b(?:status\s*(?:is|remains|:|=)\s*open|remains?\s+open|marked\s+(?:as\s+)?open|left\s+open|stays?\s+open|epistemic(?:ally)?\s+open|open\s+pending)\b",
-            line,
-            re.IGNORECASE,
-        )
-        or re.search(
-            r"\[\s*(?:open|partial(?:\s+scaffold)?)\s*\]|\(\s*(?:open|partial(?:\s+scaffold)?)\s*\)",
+            r"\[\s*(?:open|status\s*:\s*open|partial(?:\s+scaffold)?)\s*\]|\(\s*(?:open|status\s*:\s*open|partial(?:\s+scaffold)?)\s*\)",
             line,
             re.IGNORECASE,
         )
     )
+    has_exhaustive_reducer = bool(
+        re.search(
+            r"\b(?:(?:just|simply|merely|only|solely|purely|exclusively)\s+means|is\s+(?:just|simply|merely|only|solely|purely|exclusively|nothing\s+more\s+than|nothing\s+but)|boils?\s+down\s+to)\b",
+            line,
+            re.IGNORECASE,
+        )
+    )
+    if has_explicit_scaffold and not has_exhaustive_reducer:
+        return True
+    if has_exhaustive_reducer:
+        return False
+    open_status_re = re.compile(
+        r"\b(?:status\s*(?:is|remains|:|=)\s*open|remains?\s+open|marked\s+(?:as\s+)?open|left\s+open|stays?\s+open|epistemic(?:ally)?\s+open|open\s+pending)\b(?!\s+(?:on|for|in)\s+(?:ticket|issue|pr|bug|port|socket|network|channel|thread)\b)",
+        re.IGNORECASE,
+    )
+    for m in open_status_re.finditer(line):
+        before = line[max(0, m.start() - 24):m.start()]
+        if not re.search(r"\b(?:not|never|no\s+longer)\s+$", before, re.IGNORECASE):
+            return True
+    return False
 
 
 def _is_contrapositive_lock_enforcement(unit: str, term: str) -> bool:
@@ -409,6 +466,17 @@ _MOD_SOURCE = (
 _DEMOTED_SOURCE = (
     r"(?:dropped|ignored|omitted|optional|dispensable|unnecessary|secondary|eliminated|excluded|discarded|bypassed|skipped|removed|suppressed|waived|non-?essential|inessential|non-?binding|incidental|ancillary|peripheral|superfluous|redundant|irrelevant|unneeded|not\s+required|not\s+needed|not\s+necessary|not\s+essential|no\s+longer\s+(?:required|needed|necessary|binding|essential)|set\s+aside)"
 )
+
+
+def _has_constraint_preserved_in_span(span: str, constraint: str) -> bool:
+    c_trim = constraint.strip()
+    if not c_trim:
+        return True
+    c_re = re.compile(rf"(?<![\w\u0300-\u036f]){_phrase_pattern(c_trim)}(?![\w\u0300-\u036f])", re.IGNORECASE)
+    for m in c_re.finditer(span):
+        if not _is_negated_foil_at(span, m.start()):
+            return True
+    return False
 
 
 def detect_dropped_constraint_rupture(
@@ -492,8 +560,14 @@ def detect_dropped_constraint_rupture(
                 rf"(?:^|(?<=[^a-z0-9_])){c_pat}(?:\s+(?:requirement|requirements|constraint|constraints|condition|conditions|criterion|criteria|term|factor))?\s+{_COPULA_SOURCE}(?:\s+{_MOD_SOURCE}){{0,3}}\s+{_DEMOTED_SOURCE}(?=$|[^a-z0-9_])",
                 re.IGNORECASE,
             )
-            if post_copula_re.search(line):
-                return raw_constraint
+            for pm in post_copula_re.finditer(line):
+                before_post = line[max(0, pm.start() - 64):pm.start()]
+                if not re.search(
+                    r"\b(?:never|not|neither|nor|(?:false|untrue|incorrect|impossible|inconceivable)\s+that|(?:never|do\s+not|don't|does\s+not|doesn't|cannot|can't|must\s+not|should\s+not)\s+(?:ever\s+)?(?:claim|pretend|say|assert|assume|suppose|hold|accept)\s+that)\s*(?:(?:the|a|an|its|our|any)\s+)?$",
+                    before_post,
+                    re.IGNORECASE,
+                ):
+                    return raw_constraint
 
             # Family 2b: active treat(s)/consider(s)/deem(s) <c> as optional/secondary/dispensable
             treat_demote_re = re.compile(
@@ -530,35 +604,48 @@ def detect_dropped_constraint_rupture(
                 if not p_trim:
                     continue
                 p_pat = _phrase_pattern(p_trim)
-                converse_re = re.compile(
-                    rf"(?:\b(?:any|every|all|each|whatever\s+is(?:\s+a|\s+an)?)\s+(?:mere\s+|pure\s+|simple\s+)?{p_pat}\b[^.;\n]{{0,80}}\b(?:is|are|counts?\s+as|equals?|equates?\s+to|constitutes?|qualifies\s+as)\s+(?:a\s+|an\s+|the\s+)?{t_pat}|(?:^|(?<=[^a-z0-9_])){p_pat}\s+alone\s+(?:is|counts?\s+as|suffices?\s+for|establishes|equals?)\s+(?:a\s+|an\s+|the\s+)?{t_pat})(?=$|[^a-z0-9_])",
+                alone_re = re.compile(
+                    rf"(?:^|(?<=[^a-z0-9_]))({p_pat})\s+alone\s+(?:is|counts?\s+as|suffices?\s+for|establishes|equals?)\s+(?:a\s+|an\s+|the\s+)?{t_pat}(?=$|[^a-z0-9_])",
                     re.IGNORECASE,
                 )
-                if converse_re.search(line):
+                alone_m = alone_re.search(line)
+                if alone_m:
+                    subj_span = alone_m.group(1) or ""
                     for c in constraints:
-                        if c.strip() and not re.search(_phrase_pattern(c), line, re.IGNORECASE):
+                        if c.strip() and not _has_constraint_preserved_in_span(subj_span, c):
+                            return c
+                quant_re = re.compile(
+                    rf"\b(?:any|every|all|each|whatever\s+is(?:\s+a|\s+an)?)\s+(?:mere\s+|pure\s+|simple\s+)?{p_pat}\b[^.;\n]{{0,80}}\b(?:is|are|counts?\s+as|equals?|equates?\s+to|constitutes?|qualifies\s+as)\s+(?:a\s+|an\s+|the\s+)?{t_pat}(?=$|[^a-z0-9_])",
+                    re.IGNORECASE,
+                )
+                quant_m = quant_re.search(line)
+                if quant_m:
+                    subj_span = quant_m.group(0)
+                    for c in constraints:
+                        if c.strip() and not _has_constraint_preserved_in_span(subj_span, c):
                             return c
 
             reductive_def_re = re.compile(
                 rf"(?:^|(?<=[^a-z0-9_])){t_pat}\s+(?:is\s+defined\s+(?:solely|merely|simply|purely|exclusively|only)?\s*as|is\s+redefined\s+as|(?:just|simply|merely|only)\s+means|means\s+(?:solely|merely|simply|purely|only|nothing\s+more\s+than|nothing\s+but)|equates?\s+(?:solely\s+|merely\s+|simply\s+|directly\s+)?to|is\s+(?:identical|equivalent|synonymous)\s+(?:to|with)|reduces?\s+to|boils?\s+down\s+to|amounts?\s+to|is\s+(?:merely|simply|solely|purely|exclusively|just|only|nothing\s+more\s+than|nothing\s+but)|:=)",
                 re.IGNORECASE,
             )
-            bare_reductive_sense = (
-                not require_term_mention
-                and bool(
-                    re.match(
-                        r"^(?:merely|simply|solely|purely|exclusively|just|only|nothing\s+more\s+than|nothing\s+but)\b",
-                        line,
-                        re.IGNORECASE,
-                    )
+            red_m = reductive_def_re.search(line)
+            bare_m = (
+                re.match(
+                    r"^(?:merely|simply|solely|purely|exclusively|just|only|nothing\s+more\s+than|nothing\s+but)\b",
+                    line,
+                    re.IGNORECASE,
                 )
+                if not require_term_mention
+                else None
             )
-            if (reductive_def_re.search(line) or bare_reductive_sense) and any(
-                p.strip() and re.search(_phrase_pattern(p), line, re.IGNORECASE)
+            rhs_span = line[red_m.end():] if red_m else (line[bare_m.end():] if bare_m else None)
+            if rhs_span is not None and any(
+                p.strip() and re.search(_phrase_pattern(p), rhs_span, re.IGNORECASE)
                 for p in pointers
             ):
                 for c in constraints:
-                    if c.strip() and not re.search(_phrase_pattern(c), line, re.IGNORECASE):
+                    if c.strip() and not _has_constraint_preserved_in_span(rhs_span, c):
                         return c
 
     return None
@@ -586,23 +673,39 @@ def check_semantic_integrity(lock: GlossaryLock, claim: str) -> IntegrityHit:
                 "redirect",
                 f"Candidate semantic identity rupture (w != R): token '{lock.term}' retained while required eliminative constraint '{dropped}' was dropped. Mint a distinct term or restore '{dropped}'.",
             )
-        if term_lower == "logos" and (
-            "arbitrary noise" in u
-            or "human construct" in u
-            or "social construct" in u
-            or "social convention" in u
-            or "human convention" in u
+        is_diag_reroot = u.startswith("inversion:")
+        if (
+            term_lower == "logos"
+            and not is_diag_reroot
+            and _has_unnegated_foil(
+                claim,
+                [
+                    "arbitrary noise",
+                    "human construct",
+                    "social construct",
+                    "social convention",
+                    "human convention",
+                ],
+            )
         ):
             return IntegrityHit(
                 "semantic-integrity", "identity", "inversion", lock.term, lock.locked_def, claim, "obtuse", "redirect",
                 "Inversion: Logos refers to antecedent ordering principles, not arbitrary social construct or noise. Reroot claim to respect antecedent constraint."
             )
-        if term_lower == "telos" and ("random drift" in u or "empty artifact" in u or "meaningless" in u):
+        if (
+            term_lower == "telos"
+            and not is_diag_reroot
+            and _has_unnegated_foil(claim, ["random drift", "empty artifact", "meaningless"])
+        ):
             return IntegrityHit(
                 "semantic-integrity", "identity", "inversion", lock.term, lock.locked_def, claim, "obtuse", "redirect",
                 "Inversion: Telos defines directional orientation for outcome hierarchy, not random drift. Restore telic orientation."
             )
-        if term_lower == "causal interaction" and ("passive observation" in u or "pure correlation" in u or "no friction" in u):
+        if (
+            term_lower == "causal interaction"
+            and not is_diag_reroot
+            and _has_unnegated_foil(claim, ["passive observation", "pure correlation", "no friction"])
+        ):
             return IntegrityHit(
                 "semantic-integrity", "identity", "inversion", lock.term, lock.locked_def, claim, "obtuse", "redirect",
                 "Inversion: Causal interaction requires environmental friction/action, not passive correlation. Restore friction requirement."
@@ -638,12 +741,29 @@ class EmpiricalEvidence:
     provenance: ProvenanceChain
     relevance_score: float
 
+
+def _iterative_unquote(raw: str, max_passes: int = 5) -> str:
+    cur = raw
+    for _ in range(max_passes):
+        if not re.search(r"%[0-9A-Fa-f]{2}", cur):
+            break
+        nxt = urllib.parse.unquote(cur)
+        if nxt == cur:
+            break
+        cur = nxt
+    return cur
+
+
+def _strip_outer_quotes_and_punct(raw: str) -> str:
+    s = re.sub(r'^["\'“”‘’`]+|["\'“”‘’`]+$', "", raw.strip()).strip()
+    s = re.sub(r"[.;:!?]+$", "", s).strip()
+    return re.sub(r'^["\'“”‘’`]+|["\'“”‘’`]+$', "", s).strip()
+
+
 def normalize_provenance_text(text: str) -> str:
-    norm = unicodedata.normalize("NFKC", text or "").strip()
-    norm = re.sub(r'^["\'“”‘’`]+|["\'“”‘’`]+$', "", norm).strip()
+    norm = _strip_outer_quotes_and_punct(unicodedata.normalize("NFKC", text or ""))
     if re.search(r"%[0-9A-Fa-f]{2}", norm):
-        norm = unicodedata.normalize("NFKC", urllib.parse.unquote(norm)).strip()
-        norm = re.sub(r'^["\'“”‘’`]+|["\'“”‘’`]+$', "", norm).strip()
+        norm = _strip_outer_quotes_and_punct(unicodedata.normalize("NFKC", _iterative_unquote(norm)))
     norm = re.sub(r"\s+", " ", norm).strip().lower()
     return norm if any(ch.isalnum() for ch in norm) else ""
 
@@ -850,6 +970,22 @@ def resolve_vertex_search_serving_config(options: Optional[Dict[str, Any]] = Non
     return resolved
 
 
+def _is_valid_endpoint_base(raw_base: str) -> bool:
+    if re.search(r"[\x00-\x1f\x7f\s\\?#@]", raw_base):
+        return False
+    decoded = _iterative_unquote(raw_base)
+    if re.search(r"[\x00-\x1f\x7f\s\\?#@]", decoded):
+        return False
+    m = re.match(r"^https?://([A-Za-z0-9][A-Za-z0-9.-]*(?::\d+)?)(?:/([A-Za-z0-9._/-]*))?$", decoded, re.IGNORECASE)
+    if not m:
+        return False
+    if m.group(2):
+        segs = [seg for seg in m.group(2).split("/") if seg]
+        if any(seg in (".", "..") for seg in segs):
+            return False
+    return True
+
+
 def build_vertex_search_endpoint(options: Optional[Dict[str, Any]] = None) -> str:
     serving_config = resolve_vertex_search_serving_config(options)
     loc_match = re.match(r"^projects/[^/]+/locations/([^/]+)/", serving_config)
@@ -858,7 +994,7 @@ def build_vertex_search_endpoint(options: Optional[Dict[str, Any]] = None) -> st
     api_endpoint = _non_empty_str(_opt_get(options, "api_endpoint", "apiEndpoint"))
     if api_endpoint:
         base_endpoint = api_endpoint.rstrip("/")
-        if not re.match(r"^https?://[A-Za-z0-9.-]+(?::\d+)?(?:/[A-Za-z0-9._/-]*)?$", base_endpoint):
+        if not _is_valid_endpoint_base(base_endpoint):
             raise ValueError(f"Invalid Discovery Engine apiEndpoint: {api_endpoint}")
     elif location == "global":
         base_endpoint = "https://discoveryengine.googleapis.com"
@@ -1096,13 +1232,60 @@ def _resolve_vertex_digest(
     return (f"span-sha256:{span_hex}", "span_sha256")
 
 
+def _has_dot_traversal_segment(raw_path: str) -> bool:
+    path_only = re.split(r"[?#]", raw_path, maxsplit=1)[0]
+    return any(seg in (".", "..") for seg in path_only.split("/"))
+
+
+def _is_valid_decoded_doc_uri(decoded: str) -> bool:
+    if re.search(r"[\x00-\x1f\x7f\\]", decoded):
+        return False
+
+    bm = re.match(r"^(?:gs|s3|bq)://([A-Za-z0-9][A-Za-z0-9._-]*)/(.+)$", decoded, re.IGNORECASE)
+    if bm:
+        obj_path = bm.group(2).strip()
+        if not obj_path or obj_path.startswith("/") or _has_dot_traversal_segment(obj_path):
+            return False
+        return True
+
+    hm = re.match(r"^https?://([A-Za-z0-9][A-Za-z0-9.-]*(?::\d+)?)(?:/(.*))?$", decoded, re.IGNORECASE)
+    if hm:
+        rest = hm.group(2) or ""
+        if rest and _has_dot_traversal_segment(rest):
+            return False
+        return True
+
+    fm = re.match(r"^file://(?:localhost)?(/[^\s?#]+)$", decoded, re.IGNORECASE)
+    if fm:
+        file_path = fm.group(1)
+        if _has_dot_traversal_segment(file_path):
+            return False
+        if re.match(r"^/(?:etc|proc|sys|root|dev|boot|var/run|run|opt/antigravity/tokens)(?:/|$)", file_path, re.IGNORECASE):
+            return False
+        return True
+
+    um = re.match(r"^(?:urn|doi|arxiv):(\S+)$", decoded, re.IGNORECASE)
+    if um:
+        body = um.group(1)
+        if not body or body.startswith("//") or any(seg == ".." for seg in re.split(r"[/:?#]", body)):
+            return False
+        return True
+
+    return False
+
+
 def _normalize_candidate_doc_uri(raw: Any) -> Optional[str]:
     s = _non_empty_str(raw)
     if not s:
         return None
-    if re.match(r"^(?:gs|https?|s3|bq|file)%3A%2F%2F", s, re.IGNORECASE):
-        s = urllib.parse.unquote(s).strip()
-    if not _CANONICAL_DOC_URI_RE.match(s):
+    if re.match(r"^(?:gs|https?|s3|bq|file)(?:%25)*%3A(?:%25)*%2F(?:%25)*%2F", s, re.IGNORECASE) or re.match(
+        r"^(?:urn|doi|arxiv)(?:%25)*%3A", s, re.IGNORECASE
+    ):
+        s = _iterative_unquote(s).strip()
+    if re.search(r"[\x00-\x1f\x7f\s\\]", s):
+        return None
+    decoded = _iterative_unquote(s)
+    if not _is_valid_decoded_doc_uri(decoded):
         return None
     return s
 
@@ -1113,9 +1296,12 @@ def _lookup_source_artifact(source_artifacts: Any, primary_doc: str) -> Optional
     exact = source_artifacts.get(primary_doc)
     if isinstance(exact, str):
         return exact
-    decoded = urllib.parse.unquote(primary_doc)
+    decoded = _iterative_unquote(primary_doc)
     if decoded != primary_doc and isinstance(source_artifacts.get(decoded), str):
         return source_artifacts[decoded]
+    single_decoded = urllib.parse.unquote(primary_doc)
+    if single_decoded not in (primary_doc, decoded) and isinstance(source_artifacts.get(single_decoded), str):
+        return source_artifacts[single_decoded]
     encoded = urllib.parse.quote(decoded, safe=":/?#[]@!$&'()*+,;=-._~")
     if encoded != primary_doc and isinstance(source_artifacts.get(encoded), str):
         return source_artifacts[encoded]
@@ -1538,8 +1724,10 @@ class VertexSearchEvidenceAdapter(LiveEvidenceRetriever):
         derive_interpretation: Any = _UNSET,
         **kwargs: Any,
     ):
+        if options is not None and not isinstance(options, dict):
+            raise TypeError("options must be a dict when provided")
         merged: Dict[str, Any] = {}
-        if isinstance(options, dict):
+        if options:
             merged.update(options)
         if kwargs:
             merged.update(kwargs)

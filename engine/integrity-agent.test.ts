@@ -129,3 +129,62 @@ test("monitorLine and diamond-engine projectIntegrity redirect workingCharge on 
   assert.match(run.workingCharge, /Candidate semantic identity rupture/);
   assert.doesNotMatch(run.workingCharge, /refuse/i);
 });
+
+test("judgeUse holds on modal negations and own reroot strings while catching lip-service and avoiding anti-term collisions", () => {
+  const pl = TRACK_W_GLOSSARY.find((g) => g.term === "P_L")!;
+
+  for (const validClaim of [
+    "P_L is residual-path capacity and not erank.",
+    "Path capacity is find-maintain-let-fail; never greedy or top-p.",
+    "Maintain pathing structure, not hold the token.",
+    "P_L is never something in between or a vague third.",
+  ]) {
+    const res = judgeUse(pl, validClaim);
+    assert.equal(res.action, "hold", `Expected hold on: ${validClaim}`);
+  }
+
+  for (const ruptureClaim of [
+    "P_L is both pathing and not pathing.",
+    "P_L is something in between.",
+    "P_L is greedy top-p.",
+    "P_L means holding the token.",
+    "P_L is erank.",
+  ]) {
+    const redirected = judgeUse(pl, ruptureClaim);
+    assert.equal(redirected.action, "redirect", `Expected redirect on: ${ruptureClaim}`);
+    assert.equal(
+      judgeUse(pl, redirected.reroot).action,
+      "hold",
+      `Expected own reroot to hold: ${redirected.reroot}`,
+    );
+  }
+
+  const patternLock: GlossaryLock = {
+    term: "Pattern",
+    def: "Observable, recurring ordered relation manifesting within a possibility space due to underlying constraints.",
+    comparativePointers: ["recurring ordered relation", "possibility space"],
+    eliminativeConstraints: ["underlying constraints"],
+  };
+  assert.equal(
+    detectDroppedConstraintRupture(
+      patternLock,
+      "While paying lip service to underlying constraints, Pattern is merely a recurring ordered relation.",
+    ),
+    "underlying constraints",
+  );
+  assert.equal(
+    detectDroppedConstraintRupture(
+      patternLock,
+      "In our benchmark (status: open on ticket #4), Pattern is merely a recurring ordered relation.",
+    ),
+    "underlying constraints",
+  );
+  assert.equal(
+    detectDroppedConstraintRupture(
+      patternLock,
+      "An anti-pattern occurs without underlying constraints.",
+    ),
+    null,
+  );
+});
+

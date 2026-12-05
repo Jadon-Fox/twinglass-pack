@@ -883,3 +883,91 @@ test("T15: adversarial hardening for malformed JSON, null derivedStructData, emp
   assert.equal(proc.status, 0, proc.stderr || proc.stdout);
   assert.match(proc.stdout, /PY_ADV_OK/);
 });
+
+test("T16: blocks double-encoded & trailing-punctuation tautologies, URI traversal/empty-bucket/sensitive-root primaryDocs, and non-dict Python options", () => {
+  assert.equal(isTautologicalInterpretation("Exact primary quote.", "Exact primary quote"), true);
+  assert.equal(
+    isTautologicalInterpretation(
+      "Exact primary quote",
+      encodeURIComponent(encodeURIComponent("Exact primary quote")),
+    ),
+    true,
+  );
+  assert.equal(
+    validateProvenanceChain({
+      sourceId: "TAUT-PERIOD",
+      provenance: {
+        primaryDoc: "gs://sovereign-node-vault/doc.md",
+        literalQuote: "Exact primary quote.",
+        empiricalContext: "Context",
+        derivedInterpretation: "Exact primary quote",
+      },
+      relevanceScore: 0.9,
+    }),
+    false,
+  );
+  assert.equal(
+    validateProvenanceChain({
+      sourceId: "TAUT-DBLENC",
+      provenance: {
+        primaryDoc: "gs://sovereign-node-vault/doc.md",
+        literalQuote: "Exact primary quote",
+        empiricalContext: "Context",
+        derivedInterpretation: encodeURIComponent(encodeURIComponent("Exact primary quote")),
+      },
+      relevanceScore: 0.9,
+    }),
+    false,
+  );
+
+  for (const badUri of [
+    "gs:///missing-bucket/obj",
+    "gs://sovereign-node-vault/../../etc/passwd",
+    "gs://sovereign-node-vault/%2e%2e/secret",
+    "gs://sovereign-node-vault/%252e%252e/secret",
+    "file:///etc/passwd",
+    "https://example.com/a/../../etc/passwd",
+  ]) {
+    const hits = extractVertexSearchHits({
+      results: [
+        {
+          id: "u1",
+          document: {
+            id: "u1",
+            structData: { gcs_uri: badUri },
+            derivedStructData: { extractive_segments: [{ content: "Valid verbatim span" }] },
+          },
+        },
+      ],
+    });
+    assert.equal(hits.length, 0, `Expected URI rejection for: ${badUri}`);
+  }
+
+  assert.throws(
+    () => buildVertexSearchEndpoint({ apiEndpoint: "https://discoveryengine.googleapis.com/../../evil" }),
+    /Invalid Discovery Engine apiEndpoint/,
+  );
+
+  const pyT16 = [
+    "import sys, urllib.parse",
+    `sys.path.insert(0, ${JSON.stringify(SCRIPTS_DIR)})`,
+    "import presuppositional_twin_lattice_rag as m",
+    "assert m.is_tautological_interpretation('Exact primary quote.', 'Exact primary quote') is True",
+    "assert m.is_tautological_interpretation('Exact primary quote', urllib.parse.quote(urllib.parse.quote('Exact primary quote'))) is True",
+    "for u in ['gs:///missing/obj', 'gs://sovereign-node-vault/../../etc/passwd', 'gs://sovereign-node-vault/%2e%2e/secret', 'gs://sovereign-node-vault/%252e%252e/secret', 'file:///etc/passwd', 'https://example.com/a/../../etc/passwd']:",
+    "    assert m.extract_vertex_search_hits({'results': [{'id': '1', 'document': {'id': '1', 'structData': {'gcs_uri': u}, 'derivedStructData': {'extractive_segments': [{'content': 'Valid span'}]}}}]}) == []",
+    "try:",
+    "    m.VertexSearchEvidenceAdapter('invalid-non-dict', lambda h, q: 'interp')",
+    "    raise AssertionError('Expected TypeError')",
+    "except TypeError:",
+    "    pass",
+    "print('PY_T16_OK')",
+  ].join("\n");
+  const proc = spawnSync("python3", ["-B", "-c", pyT16], {
+    encoding: "utf8",
+    env: { ...process.env, PYTHONDONTWRITEBYTECODE: "1" },
+  });
+  assert.equal(proc.status, 0, proc.stderr || proc.stdout);
+  assert.match(proc.stdout, /PY_T16_OK/);
+});
+
