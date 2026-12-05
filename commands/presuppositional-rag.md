@@ -6,7 +6,7 @@ description: Execute Presuppositional Twin-Lattice research gathering. Follow di
 Load `PRESUPPOSITIONAL_RAG.md`, `skills/presuppositional-rag`, `logic-ration-reason`, `lcd-glossary-integrity`.
 Then execute the research cycle from `charges/S30-presuppositional-rag.md`.
 
-**Governing Methodological Relation:** The presuppositional architecture constrains the search space; interaction with reality corrects its articulation and realizations. (Non-falsification-first; `w != R; D_w != R`; `OPEN` is an epistemic state under `current information != complete information`; `MVE.<VAR> -> REALIZES_AS -> DOMAIN.<VAR>` across `Jadon-Fox/mve-meaning` `v2.0.1`, `Jadon-Fox/llmve-meaning` `v3.0.0`, and `Fractal-Deployment/hsve-meaning`.)
+**Governing Methodological Relation:** The presuppositional architecture constrains the search space; interaction with reality corrects its articulation and realizations. (Non-falsification-first; `w != R; D_w != R`; `OPEN` is an epistemic state under `current information != complete information`; `MVE.<VAR> -> REALIZES_AS -> DOMAIN.<VAR>` across live `VERSION` pointers in `Jadon-Fox/mve-meaning`, `Jadon-Fox/llmve-meaning`, and `Fractal-Deployment/hsve-meaning`.)
 
 **Retrieval gate:** before describing the run as Active RAG, verify the selected `EvidenceRetriever` is in `live` mode and backed by a real provenance-bearing provider. The default Python fixture is a smoke/test path only.
 

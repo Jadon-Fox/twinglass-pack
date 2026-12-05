@@ -80,31 +80,84 @@ function isGlossaryDefinitionLine(line: string): boolean {
   return /^(?:[-*•]\s*)?(?:glossary\s*:\s*)?[a-z_][a-z0-9_\s-]{0,60}\s*:=/i.test(line.trim());
 }
 
+function splitClaimUnits(text: string): string[] {
+  const protectedText = text.replace(
+    /\b(e\.g|i\.e|vs|cf|sec|fig|eq|approx|ca|al|U\.S)\.\s+/gi,
+    "$1\u0000 ",
+  );
+  return protectedText
+    .split(/(?<=[.!?])\s+|\r?\n/)
+    .map((u) => u.replace(/\u0000/g, ".").trim())
+    .filter((u) => u.length > 0 && !isGlossaryDefinitionLine(u));
+}
+
+function hasNegatedNewTerm(line: string): boolean {
+  return (
+    /\b(?:no|not\s+a|without\s+(?:a\s+|any\s+|introducing\s+a\s+|minting\s+a\s+|coining\s+a\s+)?|refuses?\s+to\s+(?:introduce|mint|coin|use)\s+a|declines?\s+to\s+(?:introduce|mint|coin|use)\s+a|(?:need|needs|needed|require|requires)\s+no|(?:do\s+not|don't|does\s+not|doesn't)\s+(?:need|require|introduce|mint|coin|use)\s+a)\s+(?:new\s+|distinct\s+)?term\b/i.test(
+      line,
+    ) || /\b(?:new|distinct)\s+term\s+is\s+(?:not|unnecessary|unneeded|superfluous)\b/i.test(line)
+  );
+}
+
+function hasUnnegatedActiveDropInLine(line: string): boolean {
+  const prepDropRe =
+    /\b(without|regardless\s+of|irrespective\s+of|independent(?:ly)?\s+of|unconstrained\s+by|not\s+bound\s+by|unbound\s+by|free\s+(?:of|from)|devoid\s+of|lacking)\b/gi;
+  for (const m of line.matchAll(prepDropRe)) {
+    const idx = m.index ?? 0;
+    const before = line.slice(Math.max(0, idx - 56), idx);
+    if (
+      !/\b(?:never|not|hardly|scarcely|impossible|inconceivable|invalid|meaningless|empty|void|fails?|(?:cannot|can't|could\s+not|couldn't|must\s+not|mustn't|should\s+not|shouldn't|do\s+not|don't|does\s+not|doesn't|did\s+not|didn't|never|refuses?\s+to)\s+(?:ever\s+)?(?:exist|occur|stand|hold|compute|calculate|measure|have|claim|define|establish|verify|seal|assert|report|obtain|achieve|count|treat|call|be)(?:\s+[a-z0-9_-]+){0,3}|no\s+[a-z0-9_-]+)\s*$/i.test(
+        before,
+      ) &&
+      !/\b(?:introduce|mint|coin|use)\s+a\s+(?:new|distinct)\s+term\b/i.test(line)
+    ) {
+      return true;
+    }
+  }
+  const verbDropRe =
+    /\b(drops?|dropped|dropping|omits?|omitted|omitting|ignores?|ignored|ignoring|dispenses?\s+with|dispensed\s+with|dispensing\s+with|discards?|discarded|discarding|excludes?|excluded|excluding|eliminates?|eliminated|eliminating|strips?|stripped|stripping|bypasses?|bypassed|bypassing|skips?|skipped|skipping|removes?|removed|removing|waives?|waived|waiving|no\s+need\s+for|no\s+requirement\s+(?:for|of))\b/gi;
+  for (const m of line.matchAll(verbDropRe)) {
+    const idx = m.index ?? 0;
+    const before = line.slice(Math.max(0, idx - 52), idx);
+    if (
+      !/\b(?:never|not|do\s+not|don't|does\s+not|doesn't|did\s+not|didn't|must\s+not|mustn't|cannot|can't|could\s+not|couldn't|should\s+not|shouldn't|shall\s+not|will\s+not|won't|refuses?\s+to|refusing\s+to|forbids?|prohibits?|without\s+ever|if\s+[a-z0-9_\s-]{1,40}\s+is)\s*(?:ever\s+|silently\s+|simply\s+|merely\s+)?$/i.test(
+        before,
+      )
+    ) {
+      return true;
+    }
+  }
+  return /\b(?:(?:does\s+not|doesn't|do\s+not|don't|need\s+not)\s+(?:require|need|include|account\s+for|preserve|enforce)|(?:is|are|was|were|becomes?|became|remains?)\s+(?:now\s+|here\s+|merely\s+|simply\s+|completely\s+|treated\s+as\s+|considered\s+|deemed\s+)?(?:ignored|dropped|omitted|optional|dispensable|unnecessary|secondary|not\s+required|no\s+longer\s+required)|treats?\s+[^.;\n]{1,60}\s+as\s+(?:optional|secondary|dispensable|unnecessary)|(?:just|simply|merely|only)\s+means|reduces?\s+to|boils?\s+down\s+to)\b/i.test(
+    line,
+  );
+}
+
 export function isDeflockProtect(line: string): boolean {
-  const hasActiveDrop =
-    /\b(?:without|drop(?:s|ped|ping)?|omit(?:s|ted|ting)?|ignor(?:es|ed|ing)|dispens(?:es|ed|ing)\s+with|discard(?:s|ed|ing)?|bypasse?(?:s|d)|bypassing|does\s+not\s+require|doesn't\s+require|becomes?\s+(?:optional|secondary|dispensable)|is\s+(?:ignored|dropped|omitted|optional|dispensable|secondary)|treats?\s+.+\s+as\s+(?:optional|secondary|dispensable))\b/i.test(
+  if (hasNegatedNewTerm(line)) {
+    return false;
+  }
+  const keepsOldTokenOnDrop =
+    /\b(?:still\s+(?:call|compute|measure|treat|claim)|comput(?:es?|ed|ing)\s+[a-z0-9_-]+\s+(?:without|regardless\s+of))\b/i.test(
       line,
     );
-  const isSplitOrNonRedef =
-    /\b(?:do\s+not|don't|never|must\s+not|cannot|can't)\s+(?:redefine|stretch|silently)\b/i.test(line) ||
-    /\b(?:new|distinct)\s+term\b/i.test(line) ||
-    /\b(?:introduce|mint|coin)\s+a\s+(?:new\s+|distinct\s+)?term\b/i.test(line) ||
-    /\bpreferred_by_patient\b/i.test(line) ||
-    /\bwe\s+use\s+a\s+new\s+term\b/i.test(line);
-  if (isSplitOrNonRedef) {
-    if (
-      hasActiveDrop &&
-      /\b(?:while|whilst|although|though|yet|but|even\s+as)\b/i.test(line) &&
-      !/\b(?:new|distinct)\s+term\b|\bpreferred_by_patient\b/i.test(line)
-    ) {
-      return false;
-    }
+  const isGenuineTermSplit =
+    !keepsOldTokenOnDrop &&
+    (/\b(?:introduce|mint|coin|use)\s+a\s+(?:new\s+|distinct\s+)?term\b/i.test(line) ||
+      /\b(?:new|distinct)\s+term\b/i.test(line) ||
+      /\bpreferred_by_patient\b/i.test(line));
+  if (isGenuineTermSplit) {
     return true;
   }
+  const hasActiveDrop = hasUnnegatedActiveDropInLine(line);
+  if (hasActiveDrop) {
+    return false;
+  }
   if (
-    !hasActiveDrop &&
-    (/\bhold(?:s|ing)?\s+the\s+(?:definition|lock|line)\b/i.test(line) ||
-      /\bhonest\s+open\b/i.test(line))
+    /\b(?:do\s+not|don't|never|must\s+not|cannot|can't)\s+(?:redefine|stretch|silently)\b/i.test(
+      line,
+    ) ||
+    /\bhold(?:s|ing)?\s+the\s+(?:definition|lock|line)\b/i.test(line) ||
+    /\bhonest\s+open\b/i.test(line)
   ) {
     return true;
   }
@@ -130,7 +183,7 @@ function isContrapositiveLockEnforcement(unit: string, term: string): boolean {
   const tPat = phrasePattern(term);
   if (
     new RegExp(
-      `\\b(?:still\\s+(?:call(?:s|ed|ing)?\\s+\\w+\\s+|compute[sd]?\\s+|treat(?:s|ed|ing)?\\s+\\w+\\s+as\\s+)?${tPat}|counts?\\s+as\\s+(?:a\\s+|an\\s+|the\\s+)?${tPat}|declar(?:es?|ed|ing)\\s+${tPat}\\s+true|(?:comput(?:es?|ed|ing)|calculat(?:es?|ed|ing)|measur(?:es?|ed|ing)|report(?:s|ed|ing)?)\\s+${tPat}\\s+without)(?=$|[^a-z0-9_])`,
+      `(?<!\\b(?:cannot|can't|never|not|do\\s+not|don't|does\\s+not|doesn't|must\\s+not)\\s+)\\b(?:still\\s+(?:call(?:s|ed|ing)?\\s+\\w+\\s+|compute[sd]?\\s+|treat(?:s|ed|ing)?\\s+\\w+\\s+as\\s+)?${tPat}|counts?\\s+as\\s+(?:a\\s+|an\\s+|the\\s+)?${tPat}|declar(?:es?|ed|ing)\\s+${tPat}\\s+true|(?:comput(?:es?|ed|ing)|calculat(?:es?|ed|ing)|measur(?:es?|ed|ing)|report(?:s|ed|ing)?)\\s+${tPat}\\s+without)(?=$|[^a-z0-9_])`,
       "i",
     ).test(unit)
   ) {
@@ -176,10 +229,7 @@ export function detectDroppedConstraintRupture(
     return null;
   }
 
-  const units = claim
-    .split(/(?<=[.!?])\s+|\r?\n/)
-    .map((u) => u.trim())
-    .filter((u) => u.length > 0 && !isGlossaryDefinitionLine(u));
+  const units = splitClaimUnits(claim);
   if (units.length === 0) {
     return null;
   }
@@ -212,9 +262,9 @@ export function detectDroppedConstraintRupture(
       );
       for (const m of line.matchAll(withoutRe)) {
         const idx = m.index ?? 0;
-        const before = line.slice(Math.max(0, idx - 48), idx);
+        const before = line.slice(Math.max(0, idx - 56), idx);
         if (
-          !/\b(?:never|not|hardly|scarcely|impossible|inconceivable|invalid|meaningless|empty|fails?|cannot\s+(?:exist|occur|stand|hold|be\s+\w+|compute)|can't\s+(?:exist|occur|stand|hold|be\s+\w+|compute)|must\s+not\s+be(?:\s+\w+)?|no\s+[a-z0-9_-]+)\s*$/i.test(
+          !/\b(?:never|not|hardly|scarcely|impossible|inconceivable|invalid|meaningless|empty|void|fails?|(?:cannot|can't|could\s+not|couldn't|must\s+not|mustn't|should\s+not|shouldn't|do\s+not|don't|does\s+not|doesn't|did\s+not|didn't|never|refuses?\s+to)\s+(?:ever\s+)?(?:exist|occur|stand|hold|compute|calculate|measure|have|claim|define|establish|verify|seal|assert|report|obtain|achieve|count|treat|call|be)(?:\s+[a-z0-9_-]+){0,3}|no\s+[a-z0-9_-]+)\s*$/i.test(
             before,
           )
         ) {

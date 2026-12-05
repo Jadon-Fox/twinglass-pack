@@ -85,8 +85,8 @@ $$\text{referent} \rightarrow \text{definition} \leftrightarrow \text{formal rel
 ### MVE Domain Realization Contract (`MVE.<VAR> -> REALIZES_AS -> DOMAIN.<VAR>`)
 Domain-specific variable definitions instantiate parent archetypes rather than competing with or redefining them:
 $$\text{MVE.}\langle\text{VARIABLE}\rangle \xrightarrow{\text{REALIZES\_AS}} \text{DOMAIN.}\langle\text{VARIABLE\_REALIZATION}\rangle$$
-- **Parent Class Grammar Authority**: `Jadon-Fox/mve-meaning` (`v2.0.1`).
-- **Active Domain Realization Authorities**: `Jadon-Fox/llmve-meaning` (`v3.0.0`, Transformer / `LLMVE` medium) and `Fractal-Deployment/hsve-meaning` (Hardware substrate / `HSVE` medium).
+- **Parent Class Grammar Authority**: `Jadon-Fox/mve-meaning` (`VERSION` on GitHub — read live; do not pin a SemVer copy here).
+- **Active Domain Realization Authorities**: `Jadon-Fox/llmve-meaning` (`VERSION` on GitHub, Transformer / `LLMVE` medium) and `Fractal-Deployment/hsve-meaning` (`VERSION` on GitHub, Hardware substrate / `HSVE` medium).
 - **Hard Realization Rules**: (1) *Archetype before meter* — never promote an observable proxy or meter into the parent MVE definition; (2) *Role before currency* — isomorphism across `LLMVE` and `HSVE` is functional role, not identical currency, unit, or mechanism; (3) *No silent reverse authority* — `llmve-meaning` and `hsve-meaning` cannot silently redefine `mve-meaning`; (4) *Semantic-word discipline* — every material word in a locked definition must either **Point** (`comparativePointers`) or **Constrain** (`eliminativeConstraints`).
 
 ---

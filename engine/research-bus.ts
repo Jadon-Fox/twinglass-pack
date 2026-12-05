@@ -2,8 +2,8 @@
  * Variable-centered research bus for the LLMVE Agent Research Kernel.
  *
  * This module is intentionally deterministic. It does not decide truth and it
- * does not own MVE/LLMVE/HSVE meaning (`Jadon-Fox/mve-meaning` v2.0.1,
- * `Jadon-Fox/llmve-meaning` v3.0.0, `Fractal-Deployment/hsve-meaning`). It
+ * does not own MVE/LLMVE/HSVE meaning (`Jadon-Fox/mve-meaning` VERSION,
+ * `Jadon-Fox/llmve-meaning` VERSION, `Fractal-Deployment/hsve-meaning` VERSION). It
  * sequences admission, classifies declared relationship signals, and enforces
  * the TwinGlass pre-comparison gates.
  */
@@ -122,7 +122,7 @@ export class ResearchBus {
     integrity: IntegrityClearance,
   ): AdmittedContribution {
     if (contribution.authorityDigest !== currentAuthorityDigest) {
-      throw new Error("authority snapshot stale: reread live meaning authority (Jadon-Fox/llmve-meaning v3.0.0 / Jadon-Fox/mve-meaning v2.0.1) before admission");
+      throw new Error("authority snapshot stale: reread live meaning authority VERSION (Jadon-Fox/llmve-meaning, Jadon-Fox/mve-meaning, Fractal-Deployment/hsve-meaning) before admission");
     }
     if (!integrity.semanticIntegrityClear || !integrity.dataIntegrityClear) {
       const why = (integrity.reasons ?? []).join("; ") || "integrity clearance incomplete";

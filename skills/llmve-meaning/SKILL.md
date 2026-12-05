@@ -23,7 +23,7 @@ Path capacity is Find → Maintain (pathing structure) → Let-fail. Maintain is
 Grok.com: Atlas. CLI: this folder only. No alias folder.
 
 ## Pointer hygiene & MVE Domain Realization Contract
-- **Parent archetypal class grammar:** `Jadon-Fox/mve-meaning` (`VERSION` on GitHub, `v2.0.1`, `DOMAIN_REALIZATION_CONTRACT.md`).
-- **Active domain realizations (`MVE.<VAR> -> REALIZES_AS -> DOMAIN.<VAR>`):** `Jadon-Fox/llmve-meaning` (`VERSION` on GitHub, `v3.0.0`) for Transformer/LLMVE variable realizations, and `Fractal-Deployment/hsve-meaning` for Hardware Substrate/HSVE realizations (*archetype before meter*, *role before currency*, no silent reverse authority).
+- **Parent archetypal class grammar:** `Jadon-Fox/mve-meaning` (`VERSION` on GitHub, `DOMAIN_REALIZATION_CONTRACT.md`; read live, do not pin a number in this pack).
+- **Active domain realizations (`MVE.<VAR> -> REALIZES_AS -> DOMAIN.<VAR>`):** `Jadon-Fox/llmve-meaning` (`VERSION` on GitHub) for Transformer/LLMVE variable realizations, and `Fractal-Deployment/hsve-meaning` (`VERSION` on GitHub) for Hardware Substrate/HSVE realizations (*archetype before meter*, *role before currency*, no silent reverse authority).
 - Google Drive instruction-set copies are **past**. Do not paste Drive into this pack. Do not restate the variables here.
 

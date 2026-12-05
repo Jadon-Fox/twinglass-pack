@@ -56,8 +56,16 @@ export type VertexExtractiveItemWire = {
   lineEnd?: number;
   line_end?: number;
   isVerbatim?: boolean;
+  is_verbatim?: boolean;
   verbatim?: boolean;
   generative?: boolean;
+  isGenerative?: boolean;
+  is_generative?: boolean;
+  summary?: boolean;
+  isSummary?: boolean;
+  is_summary?: boolean;
+  type?: string;
+  extractionType?: string;
 };
 
 export type VertexDocumentWire = {
@@ -189,8 +197,20 @@ export type VertexSearchOptions = {
   deriveInterpretation?: VertexSearchInterpretation;
 };
 
-const SERVING_CONFIG_RE =
-  /^projects\/[^/]+\/locations\/[^/]+\/(?:collections\/[^/]+\/)?(?:engines|dataStores)\/[^/]+\/servingConfigs\/[^/:]+$/;
+const RESOURCE_SEG = "(?!\\.\\.?(?:\\/|$))[A-Za-z0-9][A-Za-z0-9._-]*";
+const SERVING_CONFIG_RE = new RegExp(
+  `^projects\\/${RESOURCE_SEG}\\/locations\\/${RESOURCE_SEG}\\/(?:collections\\/${RESOURCE_SEG}\\/)?(?:engines|dataStores)\\/${RESOURCE_SEG}\\/servingConfigs\\/${RESOURCE_SEG}$`,
+);
+const CANONICAL_DOC_URI_RE = /^(?:(?:gs|https?|s3|bq|file):\/\/[^\s]+|(?:urn|doi|arxiv):[^\s]+)$/i;
+
+function safeUriDecode(input: string): string {
+  if (!/%[0-9A-Fa-f]{2}/.test(input)) return input;
+  try {
+    return decodeURIComponent(input);
+  } catch {
+    return input;
+  }
+}
 
 function asRecord(val: unknown): Record<string, unknown> {
   if (val !== null && typeof val === "object" && !Array.isArray(val)) {
@@ -262,6 +282,9 @@ export function buildVertexSearchEndpoint(options?: VertexSearchOptions): string
   let baseEndpoint: string;
   if (options?.apiEndpoint && options.apiEndpoint.trim().length > 0) {
     baseEndpoint = options.apiEndpoint.trim().replace(/\/+$/, "");
+    if (!/^https?:\/\/[A-Za-z0-9.-]+(?::\d+)?(?:\/[A-Za-z0-9._/-]*)?$/.test(baseEndpoint)) {
+      throw new Error(`Invalid Discovery Engine apiEndpoint: ${options.apiEndpoint}`);
+    }
   } else if (location === "global") {
     baseEndpoint = "https://discoveryengine.googleapis.com";
   } else {
@@ -326,13 +349,20 @@ export function buildVertexSearchRequestBody(
 }
 
 export function normalizeProvenanceText(input: string): string {
-  return input
+  let cleaned = input
     .normalize("NFKC")
     .trim()
     .replace(/^["'“”‘’`]+|["'“”‘’`]+$/g, "")
-    .replace(/\s+/g, " ")
-    .trim()
-    .toLowerCase();
+    .trim();
+  if (/%[0-9A-Fa-f]{2}/.test(cleaned)) {
+    cleaned = safeUriDecode(cleaned)
+      .normalize("NFKC")
+      .trim()
+      .replace(/^["'“”‘’`]+|["'“”‘’`]+$/g, "")
+      .trim();
+  }
+  const collapsed = cleaned.replace(/\s+/g, " ").trim().toLowerCase();
+  return /[\p{L}\p{N}]/u.test(collapsed) ? collapsed : "";
 }
 
 export function isTautologicalInterpretation(
@@ -341,14 +371,27 @@ export function isTautologicalInterpretation(
 ): boolean {
   const qNorm = normalizeProvenanceText(literalQuote);
   const dNorm = normalizeProvenanceText(derivedInterpretation);
-  if (!dNorm) return true;
+  if (!qNorm || !dNorm) return true;
   return qNorm === dNorm;
+}
+
+function normalizeCandidateDocUri(raw: unknown): string | null {
+  let str = nonEmptyString(raw);
+  if (!str) return null;
+  if (/^(?:gs|https?|s3|bq|file)%3A%2F%2F/i.test(str)) {
+    str = safeUriDecode(str).trim();
+  }
+  if (!CANONICAL_DOC_URI_RE.test(str)) {
+    return null;
+  }
+  return str;
 }
 
 function resolvePrimaryDoc(
   doc: VertexDocumentWire,
   structData: Record<string, unknown>,
   derivedStructData: Record<string, unknown>,
+  requireGcsUri = false,
 ): string | null {
   const candidates: unknown[] = [
     derivedStructData.link,
@@ -363,11 +406,16 @@ function resolvePrimaryDoc(
     structData.link,
     doc.content?.uri,
   ];
+  const validUris: string[] = [];
   for (const candidate of candidates) {
-    const str = nonEmptyString(candidate);
-    if (str) return str;
+    const uri = normalizeCandidateDocUri(candidate);
+    if (uri) validUris.push(uri);
   }
-  return null;
+  if (validUris.length === 0) return null;
+  if (requireGcsUri) {
+    return validUris.find((u) => u.startsWith("gs://")) ?? null;
+  }
+  return validUris[0];
 }
 
 function resolveHeadingPart(val: unknown): string | null {
@@ -460,13 +508,49 @@ function resolveLocator(
   return `${chunkPrefix}${extractionKind}[${itemIndex}]`;
 }
 
+function lookupSourceArtifact(
+  sourceArtifacts: Record<string, string> | undefined,
+  primaryDoc: string,
+): string | undefined {
+  if (!sourceArtifacts || typeof sourceArtifacts !== "object") return undefined;
+  if (Object.prototype.hasOwnProperty.call(sourceArtifacts, primaryDoc)) {
+    const exact = sourceArtifacts[primaryDoc];
+    if (typeof exact === "string") return exact;
+  }
+  const decoded = safeUriDecode(primaryDoc);
+  if (decoded !== primaryDoc && Object.prototype.hasOwnProperty.call(sourceArtifacts, decoded)) {
+    const decHit = sourceArtifacts[decoded];
+    if (typeof decHit === "string") return decHit;
+  }
+  try {
+    const encoded = encodeURI(decoded);
+    if (encoded !== primaryDoc && Object.prototype.hasOwnProperty.call(sourceArtifacts, encoded)) {
+      const encHit = sourceArtifacts[encoded];
+      if (typeof encHit === "string") return encHit;
+    }
+  } catch {
+    // Ignore malformed URI sequences
+  }
+  return undefined;
+}
+
+function decodeStrictBase64(raw: string): Buffer | null {
+  const compact = raw.replace(/\s+/g, "");
+  if (!compact || compact.length % 4 === 1) return null;
+  if (!/^(?:[A-Za-z0-9+/]+|[A-Za-z0-9_-]+)(?:={0,2})$/.test(compact)) {
+    return null;
+  }
+  const buf = Buffer.from(compact, "base64");
+  return buf.length > 0 ? buf : null;
+}
+
 function resolveRawArtifact(
   primaryDoc: string,
   doc: VertexDocumentWire,
   structData: Record<string, unknown>,
   options?: VertexSearchOptions,
 ): { text: string; bytes: Buffer } | null {
-  const fromMap = options?.sourceArtifacts?.[primaryDoc];
+  const fromMap = lookupSourceArtifact(options?.sourceArtifacts, primaryDoc);
   if (typeof fromMap === "string") {
     return { text: fromMap, bytes: Buffer.from(fromMap, "utf8") };
   }
@@ -477,8 +561,10 @@ function resolveRawArtifact(
     };
   }
   if (typeof doc.content?.rawBytes === "string" && doc.content.rawBytes.trim().length > 0) {
-    const bytes = Buffer.from(doc.content.rawBytes.trim(), "base64");
-    return { text: bytes.toString("utf8"), bytes };
+    const bytes = decodeStrictBase64(doc.content.rawBytes);
+    if (bytes) {
+      return { text: bytes.toString("utf8"), bytes };
+    }
   }
   return null;
 }
@@ -600,30 +686,64 @@ function resolveRelevanceScore(
   return Number(Math.max(0.01, 1 - resultIndex * 0.05 - emittedForDoc * 0.01).toFixed(6));
 }
 
+function isNonVerbatimItem(item: VertexExtractiveItemWire): boolean {
+  if (
+    item.isVerbatim === false ||
+    item.is_verbatim === false ||
+    item.verbatim === false ||
+    item.generative === true ||
+    item.isGenerative === true ||
+    item.is_generative === true ||
+    item.summary === true ||
+    item.isSummary === true ||
+    item.is_summary === true
+  ) {
+    return true;
+  }
+  if (
+    typeof item.type === "string" &&
+    /^(?:summary|snippet|generative)$/i.test(item.type.trim())
+  ) {
+    return true;
+  }
+  if (
+    typeof item.extractionType === "string" &&
+    /^(?:summary|snippet|generative)$/i.test(item.extractionType.trim())
+  ) {
+    return true;
+  }
+  return false;
+}
+
 export function extractVertexSearchHits(
   response: VertexSearchResponse,
   options?: VertexSearchOptions,
 ): VertexSearchHit[] {
-  const results = Array.isArray(response?.results) ? response.results : [];
+  if (!response || typeof response !== "object" || Array.isArray(response)) {
+    return [];
+  }
+  const results = Array.isArray(response.results) ? response.results : [];
   const maxResults = options?.maxResults ?? options?.pageSize ?? 10;
   const hits: VertexSearchHit[] = [];
 
   for (let resultIndex = 0; resultIndex < results.length; resultIndex += 1) {
     if (hits.length >= maxResults) break;
     const result = results[resultIndex];
-    if (!result || typeof result !== "object") continue;
+    if (!result || typeof result !== "object" || Array.isArray(result)) continue;
 
     const doc = result.document;
-    if (!doc || typeof doc !== "object") continue;
+    if (!doc || typeof doc !== "object" || Array.isArray(doc)) continue;
 
     const structData = asRecord(doc.structData ?? doc.struct_data);
     const derivedStructData = asRecord(doc.derivedStructData ?? doc.derived_struct_data);
 
-    const primaryDoc = resolvePrimaryDoc(doc, structData, derivedStructData);
+    const primaryDoc = resolvePrimaryDoc(
+      doc,
+      structData,
+      derivedStructData,
+      options?.requireGcsUri === true,
+    );
     if (!primaryDoc) continue;
-    if (options?.requireGcsUri === true && !primaryDoc.startsWith("gs://")) {
-      continue;
-    }
 
     const segments = asArray(
       derivedStructData.extractive_segments ?? derivedStructData.extractiveSegments,
@@ -679,12 +799,12 @@ export function extractVertexSearchHits(
         continue;
       }
       const item = entry.raw as VertexExtractiveItemWire;
-      if (item.isVerbatim === false || item.verbatim === false || item.generative === true) {
+      if (isNonVerbatimItem(item)) {
         continue;
       }
       if (typeof item.content !== "string") continue;
       const literalQuote = item.content.trim();
-      if (!literalQuote) continue;
+      if (!literalQuote || !normalizeProvenanceText(literalQuote)) continue;
       if (seenQuotes.has(literalQuote)) continue;
 
       let exactSpanMatch: boolean | undefined;
@@ -836,10 +956,35 @@ async function executeVertexSearchRequest(
     body: JSON.stringify(body),
   });
   if (!res.ok) {
-    const errText = (await res.text()).slice(0, 500);
+    let errText = "";
+    try {
+      if (typeof res.text === "function") {
+        errText = (await res.text()).slice(0, 500);
+      }
+    } catch {
+      errText = res.statusText ?? "";
+    }
     throw new Error(`Vertex AI Search request failed with HTTP ${res.status}: ${errText}`);
   }
-  return (await res.json()) as VertexSearchResponse;
+  let parsed: unknown;
+  try {
+    if (typeof res.json === "function") {
+      parsed = await res.json();
+    } else if (typeof res.text === "function") {
+      parsed = JSON.parse(await res.text());
+    } else {
+      throw new Error("Response object exposes neither json() nor text()");
+    }
+  } catch (err) {
+    const detail = err instanceof Error ? err.message : String(err);
+    throw new Error(`Vertex AI Search returned malformed JSON response: ${detail}`, {
+      cause: err,
+    });
+  }
+  if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new Error("Vertex AI Search returned malformed JSON response: expected top-level JSON object");
+  }
+  return parsed as VertexSearchResponse;
 }
 
 export async function searchVertexCorpus(
@@ -898,7 +1043,7 @@ export function adaptVertexSearchResponse(
       relevanceScore: hit.relevanceScore,
     };
 
-    if (validateProvenanceChain(item, options?.sourceArtifacts?.[hit.primaryDoc])) {
+    if (validateProvenanceChain(item, lookupSourceArtifact(options?.sourceArtifacts, hit.primaryDoc))) {
       out.push(item);
     }
   }

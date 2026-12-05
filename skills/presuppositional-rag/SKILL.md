@@ -14,7 +14,7 @@ metadata:
 **Core Invariant:**
 $$\boxed{\text{The presuppositional architecture constrains the search space; interaction with reality corrects its articulation and realizations.}}$$
 
-**Semantic & Realization Ground:** `w != R; D_w != R` ($D_w: \Omega_w \to \Omega'_w \subset \Omega_w$ — comparative pointers + eliminative constraints; `OPEN` is an epistemic state under `current information != complete information` with lineage preserved and no silent back-writing; **Reciprocal Semantic-Formal Constraint** `referent -> definition <-> formal relation <-> domain realization <-> observed consequence`; `MVE.<VAR> -> REALIZES_AS -> DOMAIN.<VAR>` across `Jadon-Fox/mve-meaning` `v2.0.1`, `Jadon-Fox/llmve-meaning` `v3.0.0`, and `Fractal-Deployment/hsve-meaning`).
+**Semantic & Realization Ground:** `w != R; D_w != R` ($D_w: \Omega_w \to \Omega'_w \subset \Omega_w$ — comparative pointers + eliminative constraints; `OPEN` is an epistemic state under `current information != complete information` with lineage preserved and no silent back-writing; **Reciprocal Semantic-Formal Constraint** `referent -> definition <-> formal relation <-> domain realization <-> observed consequence`; `MVE.<VAR> -> REALIZES_AS -> DOMAIN.<VAR>` across live `VERSION` pointers in `Jadon-Fox/mve-meaning`, `Jadon-Fox/llmve-meaning`, and `Fractal-Deployment/hsve-meaning`).
 
 Load `../../PRESUPPOSITIONAL_RAG.md`, `../logic-ration-reason`, `../lcd-glossary-integrity`.
 

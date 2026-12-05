@@ -80,9 +80,9 @@ export const DOMAIN_REALIZATION_CONTRACT_RULES = [
 ] as const;
 
 export const MEANING_AUTHORITIES = {
-  mve: { repo: "Jadon-Fox/mve-meaning", version: "2.0.1", role: "parent_archetypal_class_grammar" },
-  llmve: { repo: "Jadon-Fox/llmve-meaning", version: "3.0.0", role: "transformer_domain_realization" },
-  hsve: { repo: "Fractal-Deployment/hsve-meaning", role: "hardware_substrate_domain_realization" },
+  mve: { repo: "Jadon-Fox/mve-meaning", versionPointer: "VERSION", role: "parent_archetypal_class_grammar" },
+  llmve: { repo: "Jadon-Fox/llmve-meaning", versionPointer: "VERSION", role: "transformer_domain_realization" },
+  hsve: { repo: "Fractal-Deployment/hsve-meaning", versionPointer: "VERSION", role: "hardware_substrate_domain_realization" },
 } as const;
 
 export type EpistemicStatus =
@@ -331,6 +331,19 @@ export type EmpiricalEvidence = {
   relevanceScore: number;
 };
 
+function normalizeProvenanceSpan(raw: string): string {
+  let text = raw.normalize("NFKC").trim().replace(/^["'“”‘’`]+|["'“”‘’`]+$/g, "").trim();
+  if (/%[0-9A-Fa-f]{2}/.test(text)) {
+    try {
+      text = decodeURIComponent(text).normalize("NFKC").trim().replace(/^["'“”‘’`]+|["'“”‘’`]+$/g, "").trim();
+    } catch {
+      // Preserve raw string when malformed percent sequence appears in prose
+    }
+  }
+  const collapsed = text.replace(/\s+/g, " ").trim().toLowerCase();
+  return /[\p{L}\p{N}]/u.test(collapsed) ? collapsed : "";
+}
+
 export function validateProvenanceChain(
   evidence: EmpiricalEvidence,
   sourceArtifactText?: string
@@ -344,13 +357,17 @@ export function validateProvenanceChain(
 
   if (!hasFields) return false;
 
-  // Prohibit tautological self-paraphrase
-  if (p.literalQuote.trim().toLowerCase() === p.derivedInterpretation.trim().toLowerCase()) {
+  const qNorm = normalizeProvenanceSpan(p.literalQuote);
+  const dNorm = normalizeProvenanceSpan(p.derivedInterpretation);
+  if (!qNorm || !dNorm) return false;
+
+  // Prohibit tautological self-paraphrase (normalized NFKC, quotes, URL-encoding, whitespace, case)
+  if (qNorm === dNorm) {
     return false;
   }
 
   // Exact span validation when primary source artifact is supplied (SSRL EvidenceAnchor)
-  if (sourceArtifactText) {
+  if (sourceArtifactText !== undefined) {
     if (!sourceArtifactText.includes(p.literalQuote.trim())) {
       p.exactSpanMatch = false;
       return false;

@@ -364,10 +364,13 @@ test("Referential Constraint & Relational Dependency (w != R; D_w != R): detects
   );
   assert.equal(DOMAIN_REALIZATION_CONTRACT_RULES.length, 3);
   assert.equal(MEANING_AUTHORITIES.mve.repo, "Jadon-Fox/mve-meaning");
-  assert.equal(MEANING_AUTHORITIES.mve.version, "2.0.1");
+  assert.equal(MEANING_AUTHORITIES.mve.versionPointer, "VERSION");
+  assert.equal("version" in MEANING_AUTHORITIES.mve, false);
   assert.equal(MEANING_AUTHORITIES.llmve.repo, "Jadon-Fox/llmve-meaning");
-  assert.equal(MEANING_AUTHORITIES.llmve.version, "3.0.0");
+  assert.equal(MEANING_AUTHORITIES.llmve.versionPointer, "VERSION");
+  assert.equal("version" in MEANING_AUTHORITIES.llmve, false);
   assert.equal(MEANING_AUTHORITIES.hsve.repo, "Fractal-Deployment/hsve-meaning");
+  assert.equal(MEANING_AUTHORITIES.hsve.versionPointer, "VERSION");
 
   const customLock: GlossaryLock = {
     term: "Exergy",
@@ -444,18 +447,22 @@ test("Referential Constraint & Relational Dependency (w != R; D_w != R): detects
     assert.equal(hit.deflection, "obtuse");
   }
 
-  // Lip-service "hold the definition ... while computing ... without" MUST still rupture
-  assert.equal(
-    isDeflockProtect("We hold the definition of Exergy while computing Exergy without necessary operational overhead."),
-    false,
-  );
-  assert.equal(
-    checkDroppedConstraintRupture(
-      customLock,
-      "We hold the definition of Exergy while computing Exergy without necessary operational overhead.",
-    ),
-    "necessary operational overhead",
-  );
+  // Lip-service & negated-new-term evasions MUST still rupture
+  const lipServiceClaims = [
+    "We hold the definition of Exergy while computing Exergy without necessary operational overhead.",
+    "We never redefine Exergy, and we compute Exergy without necessary operational overhead.",
+    "We hold the definition of Exergy while computing Exergy regardless of necessary operational overhead.",
+    "No new term is needed when computing Exergy without necessary operational overhead.",
+    "We refuse to introduce a new term and still compute Exergy without necessary operational overhead.",
+  ];
+  for (const claim of lipServiceClaims) {
+    assert.equal(isDeflockProtect(claim), false, `Expected isDeflockProtect=false on: ${claim}`);
+    assert.equal(
+      checkDroppedConstraintRupture(customLock, claim),
+      "necessary operational overhead",
+      `Expected lip-service rupture on: ${claim}`,
+    );
+  }
 
   // Explicit Zone 2A OPEN / partial scaffold holds cleanly
   const openScaffold =
@@ -464,17 +471,21 @@ test("Referential Constraint & Relational Dependency (w != R; D_w != R): detects
   assert.equal(checkDroppedConstraintRupture(customLock, openScaffold), null);
   assert.equal(checkSemanticIntegrity(customLock, openScaffold).action, "hold");
 
-  // Safe exclusions: local negations of dropping, contrapositives, and split-sense new-term introductions
+  // Safe exclusions: local negations of dropping, modal verb negations, abbreviation contrapositives, and split-sense new-term introductions
   const safeClaims = [
     "Exergy measures residual causal force after necessary operational overhead.",
     "Exergy is never without necessary operational overhead.",
     "Not without necessary operational overhead can Exergy be defined.",
     "We cannot drop necessary operational overhead in Exergy.",
+    "We cannot compute Exergy without necessary operational overhead.",
+    "You cannot have Exergy without necessary operational overhead.",
+    "One cannot measure Exergy without necessary operational overhead.",
     "Do not ignore necessary operational overhead when measuring Exergy.",
     "Must not omit necessary operational overhead in Exergy.",
     "For Exergy, necessary operational overhead is not optional.",
     "Do not treat necessary operational overhead as optional in Exergy.",
     "Without necessary operational overhead, raw throughput is not Exergy.",
+    "Exergy requires full accounting. Without necessary operational overhead, e.g. heat loss, raw throughput is not Exergy.",
     "Without necessary operational overhead, Exergy remains OPEN.",
     "We refuse Exergy without necessary operational overhead.",
     "Do not redefine Exergy; introduce a new term if necessary operational overhead is excluded.",
@@ -516,8 +527,8 @@ test("Python twin parity: F01-F05 constants, dropped-constraint ruptures, OPEN s
     "assert 'back-written' in m.REFERENTIAL_CONSTRAINT_AXIOM['lineage_preservation']",
     "assert 'referent -> definition <-> formal relation <-> domain realization <-> observed consequence' in m.RECIPROCAL_SEMANTIC_FORMAL_CONSTRAINT",
     "assert len(m.DOMAIN_REALIZATION_CONTRACT_RULES) == 3",
-    "assert m.MEANING_AUTHORITIES['mve']['version'] == '2.0.1'",
-    "assert m.MEANING_AUTHORITIES['llmve']['version'] == '3.0.0'",
+    "assert m.MEANING_AUTHORITIES['mve']['versionPointer'] == 'VERSION' and 'version' not in m.MEANING_AUTHORITIES['mve']",
+    "assert m.MEANING_AUTHORITIES['llmve']['versionPointer'] == 'VERSION' and 'version' not in m.MEANING_AUTHORITIES['llmve']",
     "assert m.MEANING_AUTHORITIES['hsve']['repo'] == 'Fractal-Deployment/hsve-meaning'",
     "assert 'OPEN' in m.EPISTEMIC_STATUSES and len(m.EPISTEMIC_STATUSES) == 15",
     "lock = m.GlossaryLock('Exergy', 'Residual causal force available from Energy after necessary operational overhead.', 'High', ['residual causal force', 'Energy'], ['necessary operational overhead'])",
@@ -525,9 +536,12 @@ test("Python twin parity: F01-F05 constants, dropped-constraint ruptures, OPEN s
     "assert m.check_dropped_constraint_rupture(lock, 'Exergy where necessary operational overhead becomes optional') == 'necessary operational overhead'",
     "assert m.check_dropped_constraint_rupture(lock, 'Exergy is merely residual causal force.') == 'necessary operational overhead'",
     "assert m.check_dropped_constraint_rupture(lock, 'We hold the definition of Exergy while computing Exergy without necessary operational overhead.') == 'necessary operational overhead'",
+    "assert m.check_dropped_constraint_rupture(lock, 'We never redefine Exergy, and we compute Exergy without necessary operational overhead.') == 'necessary operational overhead'",
+    "assert m.check_dropped_constraint_rupture(lock, 'No new term is needed when computing Exergy without necessary operational overhead.') == 'necessary operational overhead'",
     "assert m.check_dropped_constraint_rupture(lock, 'Zone 2A partial scaffold [OPEN]: Exergy is defined provisionally as residual causal force while necessary operational overhead remains OPEN.') is None",
     "assert m.check_dropped_constraint_rupture(lock, 'Exergy is never without necessary operational overhead.') is None",
-    "assert m.check_dropped_constraint_rupture(lock, 'Without necessary operational overhead, X is not Exergy.') is None",
+    "assert m.check_dropped_constraint_rupture(lock, 'We cannot compute Exergy without necessary operational overhead.') is None",
+    "assert m.check_dropped_constraint_rupture(lock, 'Exergy requires accounting. Without necessary operational overhead, e.g. heat loss, X is not Exergy.') is None",
     "assert m.check_dropped_constraint_rupture(lock, 'We refuse Exergy without necessary operational overhead.') is None",
     "hit = m.check_semantic_integrity(lock, 'Exergy treats necessary operational overhead as secondary.')",
     "assert hit.action == 'redirect' and hit.attack == 'subversion' and hit.deflection == 'obtuse'",

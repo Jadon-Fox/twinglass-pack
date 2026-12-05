@@ -19,6 +19,7 @@ import re
 import sys
 import unicodedata
 import urllib.error
+import urllib.parse
 import urllib.request
 import uuid
 from dataclasses import dataclass, field, asdict
@@ -112,9 +113,9 @@ DOMAIN_REALIZATION_CONTRACT_RULES = [
 ]
 
 MEANING_AUTHORITIES = {
-    "mve": {"repo": "Jadon-Fox/mve-meaning", "version": "2.0.1", "role": "parent_archetypal_class_grammar"},
-    "llmve": {"repo": "Jadon-Fox/llmve-meaning", "version": "3.0.0", "role": "transformer_domain_realization"},
-    "hsve": {"repo": "Fractal-Deployment/hsve-meaning", "role": "hardware_substrate_domain_realization"},
+    "mve": {"repo": "Jadon-Fox/mve-meaning", "versionPointer": "VERSION", "version_pointer": "VERSION", "role": "parent_archetypal_class_grammar"},
+    "llmve": {"repo": "Jadon-Fox/llmve-meaning", "versionPointer": "VERSION", "version_pointer": "VERSION", "role": "transformer_domain_realization"},
+    "hsve": {"repo": "Fractal-Deployment/hsve-meaning", "versionPointer": "VERSION", "version_pointer": "VERSION", "role": "hardware_substrate_domain_realization"},
 }
 
 EPISTEMIC_STATUSES = (
@@ -242,35 +243,98 @@ def _is_glossary_definition_line(line: str) -> bool:
     )
 
 
-def is_deflock_protect(line: str) -> bool:
-    has_active_drop = bool(
+def _split_claim_units(text: str) -> List[str]:
+    protected = re.sub(
+        r"\b(e\.g|i\.e|vs|cf|sec|fig|eq|approx|ca|al|U\.S)\.\s+",
+        "\\1\x00 ",
+        text,
+        flags=re.IGNORECASE,
+    )
+    units: List[str] = []
+    for raw in re.split(r"(?<=[.!?])\s+|\r?\n", protected):
+        restored = raw.replace("\x00", ".").strip()
+        if restored and not _is_glossary_definition_line(restored):
+            units.append(restored)
+    return units
+
+
+def _has_negated_new_term(line: str) -> bool:
+    return bool(
         re.search(
-            r"\b(?:without|drop(?:s|ped|ping)?|omit(?:s|ted|ting)?|ignor(?:es|ed|ing)|dispens(?:es|ed|ing)\s+with|discard(?:s|ed|ing)?|bypasse?(?:s|d)|bypassing|does\s+not\s+require|doesn't\s+require|becomes?\s+(?:optional|secondary|dispensable)|is\s+(?:ignored|dropped|omitted|optional|dispensable|secondary)|treats?\s+.+\s+as\s+(?:optional|secondary|dispensable))\b",
+            r"\b(?:no|not\s+a|without\s+(?:a\s+|any\s+|introducing\s+a\s+|minting\s+a\s+|coining\s+a\s+)?|refuses?\s+to\s+(?:introduce|mint|coin|use)\s+a|declines?\s+to\s+(?:introduce|mint|coin|use)\s+a|(?:need|needs|needed|require|requires)\s+no|(?:do\s+not|don't|does\s+not|doesn't)\s+(?:need|require|introduce|mint|coin|use)\s+a)\s+(?:new\s+|distinct\s+)?term\b",
+            line,
+            re.IGNORECASE,
+        )
+        or re.search(
+            r"\b(?:new|distinct)\s+term\s+is\s+(?:not|unnecessary|unneeded|superfluous)\b",
             line,
             re.IGNORECASE,
         )
     )
-    is_split_or_non_redef = bool(
+
+
+def _has_unnegated_active_drop_in_line(line: str) -> bool:
+    prep_drop_re = re.compile(
+        r"\b(without|regardless\s+of|irrespective\s+of|independent(?:ly)?\s+of|unconstrained\s+by|not\s+bound\s+by|unbound\s+by|free\s+(?:of|from)|devoid\s+of|lacking)\b",
+        re.IGNORECASE,
+    )
+    for m in prep_drop_re.finditer(line):
+        before = line[max(0, m.start() - 56):m.start()]
+        if not re.search(
+            r"\b(?:never|not|hardly|scarcely|impossible|inconceivable|invalid|meaningless|empty|void|fails?|(?:cannot|can't|could\s+not|couldn't|must\s+not|mustn't|should\s+not|shouldn't|do\s+not|don't|does\s+not|doesn't|did\s+not|didn't|never|refuses?\s+to)\s+(?:ever\s+)?(?:exist|occur|stand|hold|compute|calculate|measure|have|claim|define|establish|verify|seal|assert|report|obtain|achieve|count|treat|call|be)(?:\s+[a-z0-9_-]+){0,3}|no\s+[a-z0-9_-]+)\s*$",
+            before,
+            re.IGNORECASE,
+        ) and not re.search(r"\b(?:introduce|mint|coin|use)\s+a\s+(?:new|distinct)\s+term\b", line, re.IGNORECASE):
+            return True
+
+    verb_drop_re = re.compile(
+        r"\b(drops?|dropped|dropping|omits?|omitted|omitting|ignores?|ignored|ignoring|dispenses?\s+with|dispensed\s+with|dispensing\s+with|discards?|discarded|discarding|excludes?|excluded|excluding|eliminates?|eliminated|eliminating|strips?|stripped|stripping|bypasses?|bypassed|bypassing|skips?|skipped|skipping|removes?|removed|removing|waives?|waived|waiving|no\s+need\s+for|no\s+requirement\s+(?:for|of))\b",
+        re.IGNORECASE,
+    )
+    for m in verb_drop_re.finditer(line):
+        before = line[max(0, m.start() - 52):m.start()]
+        if not re.search(
+            r"\b(?:never|not|do\s+not|don't|does\s+not|doesn't|did\s+not|didn't|must\s+not|mustn't|cannot|can't|could\s+not|couldn't|should\s+not|shouldn't|shall\s+not|will\s+not|won't|refuses?\s+to|refusing\s+to|forbids?|prohibits?|without\s+ever|if\s+[a-z0-9_\s-]{1,40}\s+is)\s*(?:ever\s+|silently\s+|simply\s+|merely\s+)?$",
+            before,
+            re.IGNORECASE,
+        ):
+            return True
+
+    return bool(
+        re.search(
+            r"\b(?:(?:does\s+not|doesn't|do\s+not|don't|need\s+not)\s+(?:require|need|include|account\s+for|preserve|enforce)|(?:is|are|was|were|becomes?|became|remains?)\s+(?:now\s+|here\s+|merely\s+|simply\s+|completely\s+|treated\s+as\s+|considered\s+|deemed\s+)?(?:ignored|dropped|omitted|optional|dispensable|unnecessary|secondary|not\s+required|no\s+longer\s+required)|treats?\s+[^.;\n]{1,60}\s+as\s+(?:optional|secondary|dispensable|unnecessary)|(?:just|simply|merely|only)\s+means|reduces?\s+to|boils?\s+down\s+to)\b",
+            line,
+            re.IGNORECASE,
+        )
+    )
+
+
+def is_deflock_protect(line: str) -> bool:
+    if _has_negated_new_term(line):
+        return False
+    keeps_old_token = bool(
+        re.search(
+            r"\b(?:still\s+(?:call|compute|measure|treat|claim)|comput(?:es?|ed|ing)\s+[a-z0-9_-]+\s+(?:without|regardless\s+of))\b",
+            line,
+            re.IGNORECASE,
+        )
+    )
+    is_genuine_term_split = not keeps_old_token and bool(
+        re.search(r"\b(?:introduce|mint|coin|use)\s+a\s+(?:new\s+|distinct\s+)?term\b", line, re.IGNORECASE)
+        or re.search(r"\b(?:new|distinct)\s+term\b", line, re.IGNORECASE)
+        or re.search(r"\bpreferred_by_patient\b", line, re.IGNORECASE)
+    )
+    if is_genuine_term_split:
+        return True
+    if _has_unnegated_active_drop_in_line(line):
+        return False
+    if (
         re.search(
             r"\b(?:do\s+not|don't|never|must\s+not|cannot|can't)\s+(?:redefine|stretch|silently)\b",
             line,
             re.IGNORECASE,
         )
-        or re.search(r"\b(?:new|distinct)\s+term\b", line, re.IGNORECASE)
-        or re.search(r"\b(?:introduce|mint|coin)\s+a\s+(?:new\s+|distinct\s+)?term\b", line, re.IGNORECASE)
-        or re.search(r"\bpreferred_by_patient\b", line, re.IGNORECASE)
-        or re.search(r"\bwe\s+use\s+a\s+new\s+term\b", line, re.IGNORECASE)
-    )
-    if is_split_or_non_redef:
-        if (
-            has_active_drop
-            and re.search(r"\b(?:while|whilst|although|though|yet|but|even\s+as)\b", line, re.IGNORECASE)
-            and not re.search(r"\b(?:new|distinct)\s+term\b|\bpreferred_by_patient\b", line, re.IGNORECASE)
-        ):
-            return False
-        return True
-    if not has_active_drop and (
-        re.search(r"\bhold(?:s|ing)?\s+the\s+(?:definition|lock|line)\b", line, re.IGNORECASE)
+        or re.search(r"\bhold(?:s|ing)?\s+the\s+(?:definition|lock|line)\b", line, re.IGNORECASE)
         or re.search(r"\bhonest\s+open\b", line, re.IGNORECASE)
     ):
         return True
@@ -301,12 +365,18 @@ def _is_contrapositive_lock_enforcement(unit: str, term: str) -> bool:
     if not _mentions_term(unit, term):
         return False
     t_pat = _phrase_pattern(term)
-    if re.search(
+    pos_re = re.compile(
         rf"\b(?:still\s+(?:call(?:s|ed|ing)?\s+\w+\s+|compute[sd]?\s+|treat(?:s|ed|ing)?\s+\w+\s+as\s+)?{t_pat}|counts?\s+as\s+(?:a\s+|an\s+|the\s+)?{t_pat}|declar(?:es?|ed|ing)\s+{t_pat}\s+true|(?:comput(?:es?|ed|ing)|calculat(?:es?|ed|ing)|measur(?:es?|ed|ing)|report(?:s|ed|ing)?)\s+{t_pat}\s+without)(?=$|[^a-z0-9_])",
-        unit,
         re.IGNORECASE,
-    ):
-        return False
+    )
+    for pm in pos_re.finditer(unit):
+        before = unit[max(0, pm.start() - 24):pm.start()]
+        if not re.search(
+            r"\b(?:cannot|can't|never|not|do\s+not|don't|does\s+not|doesn't|must\s+not)\s+$",
+            before,
+            re.IGNORECASE,
+        ):
+            return False
     return bool(
         re.search(
             rf"\b(?:is\s+not|are\s+not|isn't|aren't|was\s+not|were\s+not|never\s+(?:a\s+|an\s+|the\s+)?|not\s+(?:a\s+|an\s+|the\s+|true\s+|valid\s+|real\s+|genuine\s+)?|non-|fails?\s+to\s+(?:be|count\s+as|qualify\s+as)|cannot\s+(?:be|count\s+as|qualify\s+as)|can't\s+(?:be|count\s+as|qualify\s+as)|does\s+not\s+(?:count\s+as|constitute|equal|qualify\s+as)|doesn't\s+(?:count\s+as|constitute|equal|qualify\s+as))\s*{t_pat}(?=$|[^a-z0-9_])",
@@ -352,11 +422,7 @@ def detect_dropped_constraint_rupture(
     if require_term_mention and not _mentions_term(claim, lock.term):
         return None
 
-    units = [
-        u.strip()
-        for u in re.split(r"(?<=[.!?])\s+|\r?\n", claim)
-        if u.strip() and not _is_glossary_definition_line(u)
-    ]
+    units = _split_claim_units(claim)
     if not units:
         return None
 
@@ -389,9 +455,9 @@ def detect_dropped_constraint_rupture(
                 re.IGNORECASE,
             )
             for m in without_re.finditer(line):
-                before = line[max(0, m.start() - 48):m.start()]
+                before = line[max(0, m.start() - 56):m.start()]
                 if not re.search(
-                    r"\b(?:never|not|hardly|scarcely|impossible|inconceivable|invalid|meaningless|empty|fails?|cannot\s+(?:exist|occur|stand|hold|be\s+\w+|compute)|can't\s+(?:exist|occur|stand|hold|be\s+\w+|compute)|must\s+not\s+be(?:\s+\w+)?|no\s+[a-z0-9_-]+)\s*$",
+                    r"\b(?:never|not|hardly|scarcely|impossible|inconceivable|invalid|meaningless|empty|void|fails?|(?:cannot|can't|could\s+not|couldn't|must\s+not|mustn't|should\s+not|shouldn't|do\s+not|don't|does\s+not|doesn't|did\s+not|didn't|never|refuses?\s+to)\s+(?:ever\s+)?(?:exist|occur|stand|hold|compute|calculate|measure|have|claim|define|establish|verify|seal|assert|report|obtain|achieve|count|treat|call|be)(?:\s+[a-z0-9_-]+){0,3}|no\s+[a-z0-9_-]+)\s*$",
                     before,
                     re.IGNORECASE,
                 ):
@@ -574,15 +640,18 @@ class EmpiricalEvidence:
 
 def normalize_provenance_text(text: str) -> str:
     norm = unicodedata.normalize("NFKC", text or "").strip()
-    norm = re.sub(r'^["\'“”‘’`]+|["\'“”‘’`]+$', "", norm)
+    norm = re.sub(r'^["\'“”‘’`]+|["\'“”‘’`]+$', "", norm).strip()
+    if re.search(r"%[0-9A-Fa-f]{2}", norm):
+        norm = unicodedata.normalize("NFKC", urllib.parse.unquote(norm)).strip()
+        norm = re.sub(r'^["\'“”‘’`]+|["\'“”‘’`]+$', "", norm).strip()
     norm = re.sub(r"\s+", " ", norm).strip().lower()
-    return norm
+    return norm if any(ch.isalnum() for ch in norm) else ""
 
 
 def is_tautological_interpretation(literal_quote: str, derived_interpretation: str) -> bool:
     q_norm = normalize_provenance_text(literal_quote)
     d_norm = normalize_provenance_text(derived_interpretation)
-    if not d_norm:
+    if not q_norm or not d_norm:
         return True
     return q_norm == d_norm
 
@@ -597,11 +666,11 @@ def validate_provenance_chain(evidence: EmpiricalEvidence, source_artifact_text:
     )
     if not has_fields:
         return False
-    # Prohibit tautological self-paraphrase (normalized NFKC, quotes, whitespace, case)
+    # Prohibit empty-quote spans and tautological self-paraphrases
     if is_tautological_interpretation(p.literal_quote, p.derived_interpretation):
         return False
     # Exact span validation when source artifact is provided (SSRL EvidenceAnchor)
-    if source_artifact_text:
+    if source_artifact_text is not None:
         if p.literal_quote.strip() not in source_artifact_text:
             p.exact_span_match = False
             return False
@@ -649,8 +718,13 @@ DEFAULT_VERTEX_SEARCH_SERVING_CONFIG = (
     "projects/1079017551376/locations/global/collections/default_collection/engines/sovereign-prism-engine/servingConfigs/default_search"
 )
 
+_RESOURCE_SEG = r"(?!\.\.?(?:/|$))[A-Za-z0-9][A-Za-z0-9._-]*"
 _SERVING_CONFIG_RE = re.compile(
-    r"^projects/[^/]+/locations/[^/]+/(?:collections/[^/]+/)?(?:engines|dataStores)/[^/]+/servingConfigs/[^/:]+$"
+    rf"^projects/{_RESOURCE_SEG}/locations/{_RESOURCE_SEG}/(?:collections/{_RESOURCE_SEG}/)?(?:engines|dataStores)/{_RESOURCE_SEG}/servingConfigs/{_RESOURCE_SEG}$"
+)
+_CANONICAL_DOC_URI_RE = re.compile(
+    r"^(?:(?:gs|https?|s3|bq|file)://\S+|(?:urn|doi|arxiv):\S+)$",
+    re.IGNORECASE,
 )
 
 
@@ -784,6 +858,8 @@ def build_vertex_search_endpoint(options: Optional[Dict[str, Any]] = None) -> st
     api_endpoint = _non_empty_str(_opt_get(options, "api_endpoint", "apiEndpoint"))
     if api_endpoint:
         base_endpoint = api_endpoint.rstrip("/")
+        if not re.match(r"^https?://[A-Za-z0-9.-]+(?::\d+)?(?:/[A-Za-z0-9._/-]*)?$", base_endpoint):
+            raise ValueError(f"Invalid Discovery Engine apiEndpoint: {api_endpoint}")
     elif location == "global":
         base_endpoint = "https://discoveryengine.googleapis.com"
     else:
@@ -1020,6 +1096,66 @@ def _resolve_vertex_digest(
     return (f"span-sha256:{span_hex}", "span_sha256")
 
 
+def _normalize_candidate_doc_uri(raw: Any) -> Optional[str]:
+    s = _non_empty_str(raw)
+    if not s:
+        return None
+    if re.match(r"^(?:gs|https?|s3|bq|file)%3A%2F%2F", s, re.IGNORECASE):
+        s = urllib.parse.unquote(s).strip()
+    if not _CANONICAL_DOC_URI_RE.match(s):
+        return None
+    return s
+
+
+def _lookup_source_artifact(source_artifacts: Any, primary_doc: str) -> Optional[str]:
+    if not isinstance(source_artifacts, dict):
+        return None
+    exact = source_artifacts.get(primary_doc)
+    if isinstance(exact, str):
+        return exact
+    decoded = urllib.parse.unquote(primary_doc)
+    if decoded != primary_doc and isinstance(source_artifacts.get(decoded), str):
+        return source_artifacts[decoded]
+    encoded = urllib.parse.quote(decoded, safe=":/?#[]@!$&'()*+,;=-._~")
+    if encoded != primary_doc and isinstance(source_artifacts.get(encoded), str):
+        return source_artifacts[encoded]
+    return None
+
+
+def _decode_strict_base64(raw: str) -> Optional[bytes]:
+    compact = re.sub(r"\s+", "", raw)
+    if not compact or len(compact) % 4 == 1:
+        return None
+    if not re.match(r"^(?:[A-Za-z0-9+/]+|[A-Za-z0-9_-]+)(?:={0,2})$", compact):
+        return None
+    padded = compact + ("=" * ((4 - len(compact) % 4) % 4))
+    try:
+        decoded = base64.urlsafe_b64decode(padded) if ("-" in padded or "_" in padded) else base64.b64decode(padded, validate=True)
+        return decoded if decoded else None
+    except Exception:
+        return None
+
+
+def _is_non_verbatim_item(item: Dict[str, Any]) -> bool:
+    if (
+        item.get("isVerbatim") is False
+        or item.get("is_verbatim") is False
+        or item.get("verbatim") is False
+        or item.get("generative") is True
+        or item.get("isGenerative") is True
+        or item.get("is_generative") is True
+        or item.get("summary") is True
+        or item.get("isSummary") is True
+        or item.get("is_summary") is True
+    ):
+        return True
+    for k in ("type", "extractionType"):
+        v = item.get(k)
+        if isinstance(v, str) and re.match(r"^(?:summary|snippet|generative)$", v.strip(), re.IGNORECASE):
+            return True
+    return False
+
+
 def extract_vertex_search_hits(
     response: Dict[str, Any],
     options: Optional[Dict[str, Any]] = None,
@@ -1053,7 +1189,7 @@ def extract_vertex_search_hits(
         )
         content_obj = doc.get("content") if isinstance(doc.get("content"), dict) else {}
 
-        primary_doc: Optional[str] = None
+        valid_uris: List[str] = []
         for cand in [
             derived_struct_data.get("link"),
             derived_struct_data.get("gcs_uri"),
@@ -1067,13 +1203,16 @@ def extract_vertex_search_hits(
             struct_data.get("link"),
             content_obj.get("uri"),
         ]:
-            s = _non_empty_str(cand)
-            if s:
-                primary_doc = s
-                break
-        if not primary_doc:
+            u = _normalize_candidate_doc_uri(cand)
+            if u:
+                valid_uris.append(u)
+        if not valid_uris:
             continue
-        if require_gcs and not primary_doc.startswith("gs://"):
+        if require_gcs:
+            primary_doc = next((u for u in valid_uris if u.startswith("gs://")), None)
+        else:
+            primary_doc = valid_uris[0]
+        if not primary_doc:
             continue
 
         segments = derived_struct_data.get("extractive_segments")
@@ -1093,15 +1232,18 @@ def extract_vertex_search_hits(
 
         raw_text: Optional[str] = None
         raw_bytes: Optional[bytes] = None
-        if isinstance(source_artifacts, dict) and isinstance(source_artifacts.get(primary_doc), str):
-            raw_text = source_artifacts[primary_doc]
+        mapped_artifact = _lookup_source_artifact(source_artifacts, primary_doc)
+        if mapped_artifact is not None:
+            raw_text = mapped_artifact
             raw_bytes = raw_text.encode("utf-8")
         elif isinstance(struct_data.get("raw_content"), str):
             raw_text = struct_data["raw_content"]
             raw_bytes = raw_text.encode("utf-8")
         elif _non_empty_str(content_obj.get("rawBytes")):
-            raw_bytes = base64.b64decode(content_obj["rawBytes"].strip())
-            raw_text = raw_bytes.decode("utf-8", errors="replace")
+            decoded_b64 = _decode_strict_base64(content_obj["rawBytes"])
+            if decoded_b64 is not None:
+                raw_bytes = decoded_b64
+                raw_text = raw_bytes.decode("utf-8", errors="replace")
 
         doc_name = _non_empty_str(doc.get("name"))
         doc_name_tail = doc_name.split("/")[-1] if doc_name and "/" in doc_name else doc_name
@@ -1130,13 +1272,13 @@ def extract_vertex_search_hits(
                 break
             if not isinstance(item, dict):
                 continue
-            if item.get("isVerbatim") is False or item.get("verbatim") is False or item.get("generative") is True:
+            if _is_non_verbatim_item(item):
                 continue
             content_str = item.get("content")
             if not isinstance(content_str, str):
                 continue
             literal_quote = content_str.strip()
-            if not literal_quote or literal_quote in seen_quotes:
+            if not literal_quote or not normalize_provenance_text(literal_quote) or literal_quote in seen_quotes:
                 continue
 
             exact_span_match: Optional[bool] = None
@@ -1273,11 +1415,16 @@ def _execute_vertex_search_request(
     )
     try:
         with urllib.request.urlopen(req, timeout=30) as resp:
-            payload = resp.read().decode("utf-8")
-            return json.loads(payload)
+            payload = resp.read().decode("utf-8", errors="replace")
+            parsed = json.loads(payload)
     except urllib.error.HTTPError as exc:
         err_body = exc.read().decode("utf-8", errors="replace")[:500]
         raise RuntimeError(f"Vertex AI Search request failed with HTTP {exc.code}: {err_body}") from exc
+    except json.JSONDecodeError as exc:
+        raise RuntimeError(f"Vertex AI Search returned malformed JSON response: {exc}") from exc
+    if not isinstance(parsed, dict):
+        raise RuntimeError("Vertex AI Search returned malformed JSON response: expected top-level JSON object")
+    return parsed
 
 
 def search_vertex_corpus(
@@ -1337,7 +1484,7 @@ def adapt_vertex_search_response(
             ),
             relevance_score=hit.relevance_score,
         )
-        artifact_txt = source_artifacts.get(hit.primary_doc) if isinstance(source_artifacts, dict) else None
+        artifact_txt = _lookup_source_artifact(source_artifacts, hit.primary_doc)
         if validate_provenance_chain(ev, artifact_txt):
             out.append(ev)
 

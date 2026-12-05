@@ -722,3 +722,164 @@ test("T14: Python twin parity for VertexSearchEvidenceAdapter & make_vertex_sear
   assert.equal(proc.status, 0, proc.stderr || proc.stdout);
   assert.match(proc.stdout, /PY_VERTEX_OK/);
 });
+
+test("T15: adversarial hardening for malformed JSON, null derivedStructData, empty quote strings, URL-encoded & summary-only payloads (TS + Python)", async () => {
+  // 1. URL-encoded / path-traversal / query-injected servingConfig & apiEndpoint rejected
+  for (const badCfg of [
+    "projects/1079017551376/locations/global/collections/default_collection/engines/sovereign-prism-engine/servingConfigs/default_search?alt=media",
+    "projects/1079017551376/locations/../collections/default_collection/engines/sovereign-prism-engine/servingConfigs/default_search",
+    "projects/1079017551376/locations/global/engines/sovereign%2Fprism/servingConfigs/default_search",
+  ]) {
+    assert.throws(
+      () => resolveVertexSearchServingConfig({ servingConfig: badCfg }),
+      /Invalid Discovery Engine servingConfig/,
+    );
+  }
+  assert.throws(
+    () => buildVertexSearchEndpoint({ apiEndpoint: "https://evil.example?redirect=1" }),
+    /Invalid Discovery Engine apiEndpoint/,
+  );
+
+  // 2. Malformed HTTP JSON & URL-encoded form string on wire reject cleanly
+  await assert.rejects(
+    () =>
+      searchVertexCorpus("query", {
+        accessToken: "tok",
+        fetchImpl: async () => ({
+          ok: true,
+          status: 200,
+          async json() {
+            throw new SyntaxError("Unexpected token < in JSON");
+          },
+          async text() {
+            return "<html>502</html>";
+          },
+        }),
+      }),
+    /malformed JSON response/,
+  );
+  await assert.rejects(
+    () =>
+      searchVertexCorpus("query", {
+        accessToken: "tok",
+        fetchImpl: async () => ({
+          ok: true,
+          status: 200,
+          async json() {
+            return "summary=only&encoded=1";
+          },
+          async text() {
+            return '"summary=only&encoded=1"';
+          },
+        }),
+      }),
+    /expected top-level JSON object/,
+  );
+
+  // 3. null derivedStructData, empty quote strings ('""', '“”', "''", '``'), malformed rawBytes, & snake_case non-verbatim/summary flags
+  const adversarialPayload = {
+    results: [
+      null,
+      { document: null },
+      {
+        document: {
+          id: "doc-null-derived",
+          structData: null,
+          derivedStructData: null,
+          content: { uri: "gs://sovereign-node-vault/null.md", rawBytes: "not-valid-base64!!!" },
+        },
+      },
+      {
+        document: {
+          id: "doc-empty-quotes",
+          content: { uri: "gs://sovereign-node-vault/quotes.md", rawBytes: "!!!" },
+          derivedStructData: {
+            extractive_segments: [
+              { content: "" },
+              { content: "   " },
+              { content: '""' },
+              { content: "“   ”" },
+              { content: "''" },
+              { content: "``" },
+            ],
+            extractive_answers: [
+              { content: "Non-verbatim answer", is_verbatim: false },
+              { content: "Generative answer", is_generative: true },
+              { content: "Summary answer", isSummary: true },
+              { content: "Summary typed", type: "summary" },
+            ],
+          },
+        },
+      },
+    ],
+  } as unknown as VertexSearchResponse;
+
+  const advFetch = makeVertexSearchLiveFetch(
+    { searchTransport: () => adversarialPayload },
+    () => "Valid causal interpretation.",
+  );
+  assert.deepEqual(await advFetch("query"), []);
+
+  // 4. URL-encoded primaryDoc still enforces sourceArtifacts exactSpanMatch + URL-encoded tautology rejected + requireGcsUri finds gs://
+  const urlEncResp: VertexSearchResponse = {
+    results: [
+      {
+        document: {
+          id: "doc-enc",
+          structData: { gcs_uri: "gs://sovereign-node-vault/My%20Doc.md" },
+          derivedStructData: {
+            link: "https://storage.googleapis.com/sovereign-node-vault/My%20Doc.md",
+            extractive_segments: [
+              { content: "Hallucinated span absent from artifact." },
+              { content: "Verified measured span." },
+            ],
+          },
+        },
+      },
+    ],
+  };
+
+  // URL-encoded tautology rejected
+  const urlTautFetch = makeVertexSearchLiveFetch(
+    {
+      requireGcsUri: true,
+      sourceArtifacts: { "gs://sovereign-node-vault/My Doc.md": "Header\nVerified measured span.\nFooter" },
+      searchTransport: () => urlEncResp,
+    },
+    (hit) => encodeURIComponent(hit.literalQuote),
+  );
+  assert.deepEqual(await urlTautFetch("query"), []);
+
+  // Valid interpretation keeps only the span verified against decoded sourceArtifacts key
+  const verifiedFetch = makeVertexSearchLiveFetch(
+    {
+      requireGcsUri: true,
+      sourceArtifacts: { "gs://sovereign-node-vault/My Doc.md": "Header\nVerified measured span.\nFooter" },
+      searchTransport: () => urlEncResp,
+    },
+    (hit) => `Causal consequence derived from ${hit.primaryDoc}`,
+  );
+  const verifiedEv = await verifiedFetch("query");
+  assert.equal(verifiedEv.length, 1);
+  assert.equal(verifiedEv[0].provenance.primaryDoc, "gs://sovereign-node-vault/My%20Doc.md");
+  assert.equal(verifiedEv[0].provenance.literalQuote, "Verified measured span.");
+  assert.equal(verifiedEv[0].provenance.exactSpanMatch, true);
+
+  // 5. Python parity on malformed rawBytes, empty quote strings, URL-encoded artifacts & tautology
+  const pyAdv = [
+    "import sys, urllib.parse",
+    `sys.path.insert(0, ${JSON.stringify(SCRIPTS_DIR)})`,
+    "import presuppositional_twin_lattice_rag as m",
+    "bad = {'results': [{'document': {'id': 'd1', 'content': {'uri': 'gs://b/My%20Doc.md', 'rawBytes': 'not-valid-base64!!!'}, 'derivedStructData': {'extractive_segments': [{'content': '\"\"'}, {'content': '“ ”'}, {'content': 'bad', 'is_verbatim': False}, {'content': 'Real span.'}]}}}]}",
+    "hits = m.extract_vertex_search_hits(bad, {'source_artifacts': {'gs://b/My Doc.md': 'Only Real span. here'}})",
+    "assert len(hits) == 1 and hits[0].literal_quote == 'Real span.' and hits[0].exact_span_match is True",
+    "assert m.adapt_vertex_search_response(bad, 'q', lambda h, q: urllib.parse.quote(h.literal_quote)) == []",
+    "print('PY_ADV_OK')",
+  ].join("\n");
+  const proc = spawnSync("python3", ["-B", "-c", pyAdv], {
+    encoding: "utf8",
+    env: { ...process.env, PYTHONDONTWRITEBYTECODE: "1" },
+  });
+  assert.equal(proc.status, 0, proc.stderr || proc.stdout);
+  assert.match(proc.stdout, /PY_ADV_OK/);
+});
