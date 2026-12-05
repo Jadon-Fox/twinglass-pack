@@ -1,8 +1,16 @@
 /**
  * Presuppositional Twin-Lattice RAG Research Engine
  * Implements ARCH-SPEC-20260919-TWINLATTICE-RAG and S30 charge.
- * Invariant: Ontology generates the search space; reality determines what survives.
+ * Governing Methodological Relation: The presuppositional architecture constrains the search space; interaction with reality corrects its articulation and realizations.
  */
+
+import {
+  detectDroppedConstraintRupture,
+  isDeflockProtect,
+  isExplicitOpenOrPartialScaffold,
+} from "./integrity-agent.ts";
+
+export { isDeflockProtect, isExplicitOpenOrPartialScaffold };
 
 export type PresuppositionId = "P1" | "P2" | "P3" | "P4" | "P5";
 
@@ -46,6 +54,37 @@ export const PRESUPPOSITIONS: Record<PresuppositionId, Presupposition> = {
   },
 };
 
+export const GOVERNING_RESEARCH_RELATION =
+  "The presuppositional architecture constrains the search space; interaction with reality corrects its articulation and realizations.";
+
+export const REFERENTIAL_CONSTRAINT_AXIOM = {
+  symbol: "w != R; D_w != R; representation != R",
+  mapping: "D_w: Omega_w -> Omega'_w subset Omega_w",
+  referentPriority:
+    "A word is a referential sign, not its referent; a definition compounds comparative pointers and eliminative constraints narrowing admissible interpretations toward the referent without constituting it.",
+  relationalDependency:
+    "The token is never the authority; the relational constraint configuration resolves the concept in representation. Dropping a required eliminative constraint while keeping the lexical token records a candidate semantic identity rupture.",
+  epistemicIncompleteness:
+    "current information != complete information; OPEN or missing evidence is an epistemic state, not a third logical truth value.",
+  lineagePreservation:
+    "Lock status prevents silent drift without claiming finality; revisions must preserve lineage and must not be back-written as though the prior articulation never existed.",
+} as const;
+
+export const RECIPROCAL_SEMANTIC_FORMAL_CONSTRAINT =
+  "referent -> definition <-> formal relation <-> domain realization <-> observed consequence: neither semantic articulation nor formal elegance has unilateral authority over the referent; a formalism that changes the referent fails semantic identity, and a definition that cannot preserve a repeatedly demonstrated formal relation must be reopened rather than protected by wording alone.";
+
+export const DOMAIN_REALIZATION_CONTRACT_RULES = [
+  "MVE.<VARIABLE> -> REALIZES_AS -> DOMAIN.<VARIABLE_REALIZATION>",
+  "Archetype before meter: never promote a measurable proxy into the parent archetype.",
+  "Role before currency: isomorphism across LLMVE and HSVE is role, not currency or mechanism.",
+] as const;
+
+export const MEANING_AUTHORITIES = {
+  mve: { repo: "Jadon-Fox/mve-meaning", version: "2.0.1", role: "parent_archetypal_class_grammar" },
+  llmve: { repo: "Jadon-Fox/llmve-meaning", version: "3.0.0", role: "transformer_domain_realization" },
+  hsve: { repo: "Fractal-Deployment/hsve-meaning", role: "hardware_substrate_domain_realization" },
+} as const;
+
 export type EpistemicStatus =
   | "PRESUPPOSITION"
   | "DEFINITION"
@@ -60,12 +99,15 @@ export type EpistemicStatus =
   | "INTERPRETATION"
   | "CONTRADICTION"
   | "UNRESOLVED_ANOMALY"
-  | "PROVISIONAL_SYNTHESIS";
+  | "PROVISIONAL_SYNTHESIS"
+  | "OPEN";
 
 export type GlossaryLock = {
   term: string;
   lockedDef: string;
   inferentialLoad: "Low" | "Medium" | "High";
+  comparativePointers?: string[];
+  eliminativeConstraints?: string[];
 };
 
 export const PRESUPPOSITIONAL_GLOSSARY: GlossaryLock[] = [
@@ -73,26 +115,36 @@ export const PRESUPPOSITIONAL_GLOSSARY: GlossaryLock[] = [
     term: "Logos",
     lockedDef: "Antecedent ordering principle from which constraint, intelligibility, and telic structure proceed.",
     inferentialLoad: "High",
+    comparativePointers: ["antecedent ordering principle", "constraint", "intelligibility", "telic structure"],
+    eliminativeConstraints: ["antecedent ordering", "non-arbitrary constraint"],
   },
   {
     term: "Telos",
     lockedDef: "Orientation relative to which differentiated outcomes acquire hierarchical significance.",
     inferentialLoad: "High",
+    comparativePointers: ["directional orientation", "hierarchical differentiation"],
+    eliminativeConstraints: ["directional orientation", "hierarchical significance"],
   },
   {
     term: "Pattern",
     lockedDef: "Observable, recurring ordered relation manifesting within a possibility space due to underlying constraints.",
     inferentialLoad: "Medium",
+    comparativePointers: ["recurring ordered relation", "possibility space"],
+    eliminativeConstraints: ["underlying constraints"],
   },
   {
     term: "Causal Interaction",
     lockedDef: "Directed interaction with environmental constraints revealing navigable conditions vs invariant boundaries.",
     inferentialLoad: "High",
+    comparativePointers: ["directed interaction", "environmental constraints"],
+    eliminativeConstraints: ["environmental friction", "directed interaction"],
   },
   {
     term: "Instrumental Abstraction",
     lockedDef: "Recognition of how tool utilization transforms possibility space prior to action.",
     inferentialLoad: "High",
+    comparativePointers: ["tool utilization", "transformed possibility space"],
+    eliminativeConstraints: ["prior to action", "altered constraint"],
   },
 ];
 
@@ -108,11 +160,30 @@ export type IntegrityHit = {
   reroot: string;
 };
 
+export function checkDroppedConstraintRupture(lock: GlossaryLock, claim: string): string | null {
+  return detectDroppedConstraintRupture(lock, claim, { requireTermMention: true });
+}
+
 export function checkSemanticIntegrity(lock: GlossaryLock, claim: string): IntegrityHit {
   const u = claim.toLowerCase().trim();
   const termLower = lock.term.toLowerCase();
+  const termSpaced = termLower.replace(/_/g, " ");
 
-  if (u.includes(termLower)) {
+  if (u.includes(termLower) || (termSpaced !== termLower && u.includes(termSpaced))) {
+    const dropped = checkDroppedConstraintRupture(lock, claim);
+    if (dropped) {
+      return {
+        object: "semantic-integrity",
+        law: "identity",
+        attack: "subversion",
+        term: lock.term,
+        lockedDef: lock.lockedDef,
+        usedAs: claim,
+        deflection: "obtuse",
+        action: "redirect",
+        reroot: `Candidate semantic identity rupture (w != R): token '${lock.term}' retained while required eliminative constraint '${dropped}' was dropped. Mint a distinct term or restore '${dropped}'.`,
+      };
+    }
     if (termLower === "logos" && (u.includes("arbitrary noise") || u.includes("social construct") || u.includes("human convention"))) {
       return {
         object: "semantic-integrity",
@@ -409,7 +480,12 @@ export type TwinglassResearchNode = {
     source_id: string;
     provenance_chain: ProvenanceChain;
   }[];
-  semantic_locks: { term: string; locked_def: string }[];
+  semantic_locks: {
+    term: string;
+    locked_def: string;
+    comparative_pointers?: string[];
+    eliminative_constraints?: string[];
+  }[];
   competing_branch_ids: string[];
   contradictions: string[];
   unresolved_anomalies: string[];
@@ -666,13 +742,15 @@ export function buildResearchNode(opts: {
   evidence: EmpiricalEvidence[];
   competingBranchIds: string[];
   anomalies: string[];
+  epistemicStatus?: EpistemicStatus;
+  glossaryLocks?: GlossaryLock[];
 }): TwinglassResearchNode {
   return {
     node_id: opts.nodeId,
     parent_node_id: null,
     originating_proposition: opts.propositionId,
     claim_statement: opts.claim,
-    epistemic_status: "PROVISIONAL_SYNTHESIS",
+    epistemic_status: opts.epistemicStatus ?? "PROVISIONAL_SYNTHESIS",
     causal_mechanism: opts.mechanism,
     expected_observations: [
       "Dynamic topological cavities form under sensory stimulation.",
@@ -686,9 +764,11 @@ export function buildResearchNode(opts: {
       source_id: e.sourceId,
       provenance_chain: e.provenance,
     })),
-    semantic_locks: PRESUPPOSITIONAL_GLOSSARY.map((g) => ({
+    semantic_locks: (opts.glossaryLocks ?? PRESUPPOSITIONAL_GLOSSARY).map((g) => ({
       term: g.term,
       locked_def: g.lockedDef,
+      ...(g.comparativePointers !== undefined ? { comparative_pointers: [...g.comparativePointers] } : {}),
+      ...(g.eliminativeConstraints !== undefined ? { eliminative_constraints: [...g.eliminativeConstraints] } : {}),
     })),
     competing_branch_ids: opts.competingBranchIds,
     contradictions: [],

@@ -6,6 +6,8 @@ description: Execute Presuppositional Twin-Lattice research gathering. Follow di
 Load `PRESUPPOSITIONAL_RAG.md`, `skills/presuppositional-rag`, `logic-ration-reason`, `lcd-glossary-integrity`.
 Then execute the research cycle from `charges/S30-presuppositional-rag.md`.
 
+**Governing Methodological Relation:** The presuppositional architecture constrains the search space; interaction with reality corrects its articulation and realizations. (Non-falsification-first; `w != R; D_w != R`; `OPEN` is an epistemic state under `current information != complete information`; `MVE.<VAR> -> REALIZES_AS -> DOMAIN.<VAR>` across `Jadon-Fox/mve-meaning` `v2.0.1`, `Jadon-Fox/llmve-meaning` `v3.0.0`, and `Fractal-Deployment/hsve-meaning`.)
+
 **Retrieval gate:** before describing the run as Active RAG, verify the selected `EvidenceRetriever` is in `live` mode and backed by a real provenance-bearing provider. The default Python fixture is a smoke/test path only.
 
 ## Board fields to print
@@ -15,13 +17,13 @@ ENTAILMENTS: E_1 .. E_k
 RESEARCH_Q: Q_1 .. Q_k
 BRANCHES_M: M_1 .. M_7 (causal, not dialectic)
 ACTIVE_RAG_PROVENANCE: primary-doc -> quote -> context -> derived
-SI_GATE: HOLD | REDIRECT (precision proportional to inferential load)
+SI_GATE: HOLD | REDIRECT (precision proportional to inferential load; comparativePointers + eliminativeConstraints; dropped-constraint rupture -> subversion/obtuse redirect)
 INTEGRITY_ENVELOPE: semantic auditor | data/LCD auditor
 TETRAHEDRAL_CRITIQUE: MANDATORY BEFORE EVERY COMPARISON | bare data | literature frame | bias audit | phase space trajectory
 ANOMALIES: unexplained residue
 COMPARISON: synthesis | replacement | debate | unresolved; falsification campaign only if explicitly commissioned
 EXIT_GATE: CONTINUE_RESEARCH | SLEEP_DOOR | CONSTRICTION_POINT; every CONSTRICTION_POINT requires per-agent tetrahedral critique before outcome classification
-SURVIVOR_NODE: TwinglassResearchNode ID
+SURVIVOR_NODE: TwinglassResearchNode ID (EpistemicStatus includes OPEN)
 HUMAN_ESCALATION: true | false (P_n -> P_{n+1}?)
 ```
 

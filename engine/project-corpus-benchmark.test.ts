@@ -8,7 +8,10 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
 test("project corpus benchmark compares retriever with grep baseline on the same fixture", () => {
   const root = mkdtempSync(join(tmpdir(), "twinglass-benchmark-"));
@@ -42,7 +45,7 @@ test("project corpus benchmark compares retriever with grep baseline on the same
         "--k",
         "10",
       ],
-      { encoding: "utf8" }
+      { encoding: "utf8", cwd: REPO_ROOT }
     );
 
     assert.equal(proc.status, 0, proc.stderr);

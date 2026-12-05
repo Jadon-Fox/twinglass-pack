@@ -2,19 +2,27 @@
 """
 Presuppositional Twin-Lattice RAG Research Engine
 Operationalizing the ARCH-SPEC-20260919-TWINLATTICE-RAG Specification:
-- Layer A: Presuppositional Orienting Horizon (P1-P5 Immutable)
-- Layer B: Mediating Logic / Glass (Glossary Locks, 3 Laws of Logic, Rationalization -> Logic -> Reason)
-- Layer C: Empirical Retrieval Domain (fixture by default; explicit live provider required, 4-Stage Primary Source Provenance Chain)
+Governing Methodological Relation: The presuppositional architecture constrains the search space; interaction with reality corrects its articulation and realizations.
+- Layer A: Presuppositional Orienting Horizon (P1-P5 Immutable + Referential Constraint w != R; D_w != R)
+- Layer B: Mediating Logic / Glass (Glossary Locks with Point/Constrain, 3 Laws of Logic + Epistemic OPEN, Rationalization -> Logic -> Reason)
+- Layer C: Empirical Retrieval Domain (fixture by default; explicit live provider / Vertex AI Search adapter required, 4-Stage Primary Source Provenance Chain)
 - Generative Lattice (Search Expansion: E -> Q -> M_1..7)
-- Discriminating Lattice (Constraint: SI Checks, Causal Discrimination, Anomaly Handling, Pruning)
+- Discriminating Lattice (Constraint: SI Checks, Dropped-Constraint Rupture Detection & Integrity Flags, Causal Discrimination, Anomaly Handling)
 """
 
+import base64
+import hashlib
 import json
+import math
+import os
 import re
 import sys
+import unicodedata
+import urllib.error
+import urllib.request
 import uuid
 from dataclasses import dataclass, field, asdict
-from typing import Callable, List, Dict, Optional, Set, Tuple
+from typing import Any, Callable, List, Dict, Optional, Set, Tuple
 
 # =====================================================================
 # 1. LAYER A: PRESUPPOSITIONAL ORIENTING HORIZON (IMMUTABLE)
@@ -60,6 +68,73 @@ PRESUPPOSITIONAL_AXES = {
     )
 }
 
+GOVERNING_RESEARCH_RELATION = (
+    "The presuppositional architecture constrains the search space; interaction with reality corrects its articulation and realizations."
+)
+
+REFERENTIAL_CONSTRAINT_AXIOM = {
+    "symbol": "w != R; D_w != R; representation != R",
+    "mapping": "D_w: Omega_w -> Omega'_w subset Omega_w",
+    "referentPriority": (
+        "A word is a referential sign, not its referent; a definition compounds comparative pointers and eliminative constraints narrowing admissible interpretations toward the referent without constituting it."
+    ),
+    "referent_priority": (
+        "A word is a referential sign, not its referent; a definition compounds comparative pointers and eliminative constraints narrowing admissible interpretations toward the referent without constituting it."
+    ),
+    "relationalDependency": (
+        "The token is never the authority; the relational constraint configuration resolves the concept in representation. Dropping a required eliminative constraint while keeping the lexical token records a candidate semantic identity rupture."
+    ),
+    "relational_dependency": (
+        "The token is never the authority; the relational constraint configuration resolves the concept in representation. Dropping a required eliminative constraint while keeping the lexical token records a candidate semantic identity rupture."
+    ),
+    "epistemicIncompleteness": (
+        "current information != complete information; OPEN or missing evidence is an epistemic state, not a third logical truth value."
+    ),
+    "epistemic_incompleteness": (
+        "current information != complete information; OPEN or missing evidence is an epistemic state, not a third logical truth value."
+    ),
+    "lineagePreservation": (
+        "Lock status prevents silent drift without claiming finality; revisions must preserve lineage and must not be back-written as though the prior articulation never existed."
+    ),
+    "lineage_preservation": (
+        "Lock status prevents silent drift without claiming finality; revisions must preserve lineage and must not be back-written as though the prior articulation never existed."
+    ),
+}
+
+RECIPROCAL_SEMANTIC_FORMAL_CONSTRAINT = (
+    "referent -> definition <-> formal relation <-> domain realization <-> observed consequence: neither semantic articulation nor formal elegance has unilateral authority over the referent; a formalism that changes the referent fails semantic identity, and a definition that cannot preserve a repeatedly demonstrated formal relation must be reopened rather than protected by wording alone."
+)
+
+DOMAIN_REALIZATION_CONTRACT_RULES = [
+    "MVE.<VARIABLE> -> REALIZES_AS -> DOMAIN.<VARIABLE_REALIZATION>",
+    "Archetype before meter: never promote a measurable proxy into the parent archetype.",
+    "Role before currency: isomorphism across LLMVE and HSVE is role, not currency or mechanism.",
+]
+
+MEANING_AUTHORITIES = {
+    "mve": {"repo": "Jadon-Fox/mve-meaning", "version": "2.0.1", "role": "parent_archetypal_class_grammar"},
+    "llmve": {"repo": "Jadon-Fox/llmve-meaning", "version": "3.0.0", "role": "transformer_domain_realization"},
+    "hsve": {"repo": "Fractal-Deployment/hsve-meaning", "role": "hardware_substrate_domain_realization"},
+}
+
+EPISTEMIC_STATUSES = (
+    "PRESUPPOSITION",
+    "DEFINITION",
+    "LOGICAL_ENTAILMENT",
+    "HYPOTHESIS",
+    "CANDIDATE_MECHANISM",
+    "ANALOGY",
+    "ISOMORPHISM_CANDIDATE",
+    "EMPIRICAL_OBSERVATION",
+    "MEASURED_RESULT",
+    "HISTORICAL_CLAIM",
+    "INTERPRETATION",
+    "CONTRADICTION",
+    "UNRESOLVED_ANOMALY",
+    "PROVISIONAL_SYNTHESIS",
+    "OPEN",
+)
+
 # =====================================================================
 # 2. LAYER B: MEDIATING LOGIC / GLASS & SEMANTIC INTEGRITY
 # =====================================================================
@@ -69,34 +144,64 @@ class GlossaryLock:
     term: str
     locked_def: str
     inferential_load: str
+    comparative_pointers: List[str] = field(default_factory=list)
+    eliminative_constraints: List[str] = field(default_factory=list)
+
+    @property
+    def lockedDef(self) -> str:
+        return self.locked_def
+
+    @property
+    def inferentialLoad(self) -> str:
+        return self.inferential_load
+
+    @property
+    def comparativePointers(self) -> List[str]:
+        return self.comparative_pointers
+
+    @property
+    def eliminativeConstraints(self) -> List[str]:
+        return self.eliminative_constraints
 
 GLOSSARY_LOCKS = [
     GlossaryLock(
         term="Logos",
         locked_def="Antecedent ordering principle from which constraint, intelligibility, and telic structure proceed.",
-        inferential_load="High: Grounding for all antecedent order."
+        inferential_load="High: Grounding for all antecedent order.",
+        comparative_pointers=["antecedent ordering principle", "constraint", "intelligibility", "telic structure"],
+        eliminative_constraints=["antecedent ordering", "non-arbitrary constraint"],
     ),
     GlossaryLock(
         term="Telos",
         locked_def="Orientation relative to which differentiated outcomes acquire hierarchical significance.",
-        inferential_load="High: Governs executive selection in Reason."
+        inferential_load="High: Governs executive selection in Reason.",
+        comparative_pointers=["directional orientation", "hierarchical differentiation"],
+        eliminative_constraints=["directional orientation", "hierarchical significance"],
     ),
     GlossaryLock(
         term="Pattern",
         locked_def="Observable, recurring ordered relation manifesting within a possibility space due to underlying constraints.",
-        inferential_load="Medium: Foundation for hypothesis generation."
+        inferential_load="Medium: Foundation for hypothesis generation.",
+        comparative_pointers=["recurring ordered relation", "possibility space"],
+        eliminative_constraints=["underlying constraints"],
     ),
     GlossaryLock(
         term="Causal Interaction",
         locked_def="Directed interaction with environmental constraints revealing navigable conditions vs invariant boundaries.",
-        inferential_load="High: Discriminates correlation from causation."
+        inferential_load="High: Discriminates correlation from causation.",
+        comparative_pointers=["directed interaction", "environmental constraints"],
+        eliminative_constraints=["environmental friction", "directed interaction"],
     ),
     GlossaryLock(
         term="Instrumental Abstraction",
         locked_def="Recognition of how tool utilization transforms possibility space prior to action.",
-        inferential_load="High: Basis for counterfactual planning."
-    )
+        inferential_load="High: Basis for counterfactual planning.",
+        comparative_pointers=["tool utilization", "transformed possibility space"],
+        eliminative_constraints=["prior to action", "altered constraint"],
+    ),
 ]
+
+PRESUPPOSITIONAL_GLOSSARY = GLOSSARY_LOCKS
 
 @dataclass
 class IntegrityHit:
@@ -110,23 +215,328 @@ class IntegrityHit:
     action: str       # "hold" | "redirect"
     reroot: str
 
+
+def _phrase_pattern(phrase: str) -> str:
+    tokens = [re.escape(tok) for tok in re.split(r"[\s_]+", phrase.strip()) if tok]
+    return r"[\s_-]+".join(tokens)
+
+
+def _mentions_term(text: str, term: str) -> bool:
+    t = term.strip()
+    if not t:
+        return False
+    lower = text.lower()
+    if t.lower() in lower:
+        return True
+    spaced = t.replace("_", " ").lower()
+    return spaced != t.lower() and spaced in lower
+
+
+def _is_glossary_definition_line(line: str) -> bool:
+    return bool(
+        re.match(
+            r"^(?:[-*•]\s*)?(?:glossary\s*:\s*)?[a-z_][a-z0-9_\s-]{0,60}\s*:=",
+            line.strip(),
+            re.IGNORECASE,
+        )
+    )
+
+
+def is_deflock_protect(line: str) -> bool:
+    has_active_drop = bool(
+        re.search(
+            r"\b(?:without|drop(?:s|ped|ping)?|omit(?:s|ted|ting)?|ignor(?:es|ed|ing)|dispens(?:es|ed|ing)\s+with|discard(?:s|ed|ing)?|bypasse?(?:s|d)|bypassing|does\s+not\s+require|doesn't\s+require|becomes?\s+(?:optional|secondary|dispensable)|is\s+(?:ignored|dropped|omitted|optional|dispensable|secondary)|treats?\s+.+\s+as\s+(?:optional|secondary|dispensable))\b",
+            line,
+            re.IGNORECASE,
+        )
+    )
+    is_split_or_non_redef = bool(
+        re.search(
+            r"\b(?:do\s+not|don't|never|must\s+not|cannot|can't)\s+(?:redefine|stretch|silently)\b",
+            line,
+            re.IGNORECASE,
+        )
+        or re.search(r"\b(?:new|distinct)\s+term\b", line, re.IGNORECASE)
+        or re.search(r"\b(?:introduce|mint|coin)\s+a\s+(?:new\s+|distinct\s+)?term\b", line, re.IGNORECASE)
+        or re.search(r"\bpreferred_by_patient\b", line, re.IGNORECASE)
+        or re.search(r"\bwe\s+use\s+a\s+new\s+term\b", line, re.IGNORECASE)
+    )
+    if is_split_or_non_redef:
+        if (
+            has_active_drop
+            and re.search(r"\b(?:while|whilst|although|though|yet|but|even\s+as)\b", line, re.IGNORECASE)
+            and not re.search(r"\b(?:new|distinct)\s+term\b|\bpreferred_by_patient\b", line, re.IGNORECASE)
+        ):
+            return False
+        return True
+    if not has_active_drop and (
+        re.search(r"\bhold(?:s|ing)?\s+the\s+(?:definition|lock|line)\b", line, re.IGNORECASE)
+        or re.search(r"\bhonest\s+open\b", line, re.IGNORECASE)
+    ):
+        return True
+    return False
+
+
+def is_explicit_open_or_partial_scaffold(line: str) -> bool:
+    return bool(
+        re.search(
+            r"\b(?:zone\s*2a|partial\s+(?:scaffold|definition|articulation|account|lock)|upward\s+scaffold|provisional\s+(?:scaffold|partial|sense)|working\s+scaffold|incomplete\s+scaffold)\b",
+            line,
+            re.IGNORECASE,
+        )
+        or re.search(
+            r"\b(?:status\s*(?:is|remains|:|=)\s*open|remains?\s+open|marked\s+(?:as\s+)?open|left\s+open|stays?\s+open|epistemic(?:ally)?\s+open|open\s+pending)\b",
+            line,
+            re.IGNORECASE,
+        )
+        or re.search(
+            r"\[\s*(?:open|partial(?:\s+scaffold)?)\s*\]|\(\s*(?:open|partial(?:\s+scaffold)?)\s*\)",
+            line,
+            re.IGNORECASE,
+        )
+    )
+
+
+def _is_contrapositive_lock_enforcement(unit: str, term: str) -> bool:
+    if not _mentions_term(unit, term):
+        return False
+    t_pat = _phrase_pattern(term)
+    if re.search(
+        rf"\b(?:still\s+(?:call(?:s|ed|ing)?\s+\w+\s+|compute[sd]?\s+|treat(?:s|ed|ing)?\s+\w+\s+as\s+)?{t_pat}|counts?\s+as\s+(?:a\s+|an\s+|the\s+)?{t_pat}|declar(?:es?|ed|ing)\s+{t_pat}\s+true|(?:comput(?:es?|ed|ing)|calculat(?:es?|ed|ing)|measur(?:es?|ed|ing)|report(?:s|ed|ing)?)\s+{t_pat}\s+without)(?=$|[^a-z0-9_])",
+        unit,
+        re.IGNORECASE,
+    ):
+        return False
+    return bool(
+        re.search(
+            rf"\b(?:is\s+not|are\s+not|isn't|aren't|was\s+not|were\s+not|never\s+(?:a\s+|an\s+|the\s+)?|not\s+(?:a\s+|an\s+|the\s+|true\s+|valid\s+|real\s+|genuine\s+)?|non-|fails?\s+to\s+(?:be|count\s+as|qualify\s+as)|cannot\s+(?:be|count\s+as|qualify\s+as)|can't\s+(?:be|count\s+as|qualify\s+as)|does\s+not\s+(?:count\s+as|constitute|equal|qualify\s+as)|doesn't\s+(?:count\s+as|constitute|equal|qualify\s+as))\s*{t_pat}(?=$|[^a-z0-9_])",
+            unit,
+            re.IGNORECASE,
+        )
+        or re.search(
+            rf"(?:^|(?<=[^a-z0-9_])){t_pat}\s+(?:gate\s+)?(?:=\s*false|is\s+false|is\s+not\s+(?:met|satisfied|claimed|established|verified|sealed|valid|defined|present|admissible)|remains?\s+open|stays?\s+open|is\s+(?:left\s+|marked\s+)?open|status\s*(?:is|remains|:|=)\s*open|cannot\s+be\s+(?:claimed|sealed|established|verified|asserted|computed|defined)|can't\s+be\s+(?:claimed|sealed|established|verified|asserted|computed|defined)|fails?)(?=$|[^a-z0-9_])",
+            unit,
+            re.IGNORECASE,
+        )
+        or re.search(
+            rf"\b(?:refuses?|refused|refusing|withholds?|withholding|rejects?|rejected|rejecting|forbids?|prohibits?|cannot\s+claim|can't\s+claim|do\s+not\s+claim|don't\s+claim|must\s+not\s+claim)\s+(?:the\s+|any\s+|to\s+claim\s+|to\s+call\s+\w+\s+)?{t_pat}(?:\s+(?:label|term|gate|claim|status))?(?=$|[^a-z0-9_])",
+            unit,
+            re.IGNORECASE,
+        )
+    )
+
+
+_DROP_FILLER = (
+    r"(?:any|the|a|an|all|its|their|our|this|that|these|those|such|real|actual|explicit|strict|prior|required|mandatory|locked|accounting\s+for|requiring|needing|having|tracking|preserving|enforcing|applying|considering|including|deducting|subtracting|reference\s+to|regard\s+to|respect\s+to)"
+)
+_OPT_DROP_FILLERS = rf"(?:\s+{_DROP_FILLER}){{0,4}}"
+_COPULA_SOURCE = (
+    r"(?:is|are|was|were|be|been|being|becomes?|became|remains?|remained|gets?|got|renders?|rendered|can\s+be|may\s+be|might\s+be|could\s+be|is\s+treated\s+as|are\s+treated\s+as|was\s+treated\s+as|were\s+treated\s+as|is\s+considered(?:\s+to\s+be)?|are\s+considered(?:\s+to\s+be)?|is\s+deemed(?:\s+to\s+be)?|is\s+regarded\s+as|is\s+viewed\s+as|is\s+declared(?:\s+to\s+be)?)"
+)
+_MOD_SOURCE = (
+    r"(?:now|here|merely|simply|completely|entirely|wholly|largely|effectively|essentially|strictly|purely|treated\s+as|considered(?:\s+to\s+be)?|deemed(?:\s+to\s+be)?|regarded\s+as|viewed\s+as)"
+)
+_DEMOTED_SOURCE = (
+    r"(?:dropped|ignored|omitted|optional|dispensable|unnecessary|secondary|eliminated|excluded|discarded|bypassed|skipped|removed|suppressed|waived|non-?essential|inessential|non-?binding|incidental|ancillary|peripheral|superfluous|redundant|irrelevant|unneeded|not\s+required|not\s+needed|not\s+necessary|not\s+essential|no\s+longer\s+(?:required|needed|necessary|binding|essential)|set\s+aside)"
+)
+
+
+def detect_dropped_constraint_rupture(
+    lock: GlossaryLock,
+    claim: str,
+    require_term_mention: bool = True,
+) -> Optional[str]:
+    constraints = list(getattr(lock, "eliminative_constraints", None) or getattr(lock, "eliminativeConstraints", None) or [])
+    if not constraints:
+        return None
+    if require_term_mention and not _mentions_term(claim, lock.term):
+        return None
+
+    units = [
+        u.strip()
+        for u in re.split(r"(?<=[.!?])\s+|\r?\n", claim)
+        if u.strip() and not _is_glossary_definition_line(u)
+    ]
+    if not units:
+        return None
+
+    if require_term_mention:
+        has_positive_term = any(
+            _mentions_term(u, lock.term) and not _is_contrapositive_lock_enforcement(u, lock.term)
+            for u in units
+        )
+        if not has_positive_term:
+            return None
+
+    pointers = list(getattr(lock, "comparative_pointers", None) or getattr(lock, "comparativePointers", None) or [])
+    t_pat = _phrase_pattern(lock.term)
+
+    for line in units:
+        if is_deflock_protect(line):
+            continue
+        if _is_contrapositive_lock_enforcement(line, lock.term):
+            continue
+
+        for raw_constraint in constraints:
+            c_trim = raw_constraint.strip()
+            if not c_trim:
+                continue
+            c_pat = _phrase_pattern(c_trim)
+
+            # Family 1a: without-type prepositions + optional determiners/gerund fillers
+            without_re = re.compile(
+                rf"\b(without|regardless\s+of|irrespective\s+of|independent(?:ly)?\s+of|unconstrained\s+by|not\s+bound\s+by|unbound\s+by|free\s+(?:of|from)|devoid\s+of|absent|lacking){_OPT_DROP_FILLERS}\s+{c_pat}(?=$|[^a-z0-9_])",
+                re.IGNORECASE,
+            )
+            for m in without_re.finditer(line):
+                before = line[max(0, m.start() - 48):m.start()]
+                if not re.search(
+                    r"\b(?:never|not|hardly|scarcely|impossible|inconceivable|invalid|meaningless|empty|fails?|cannot\s+(?:exist|occur|stand|hold|be\s+\w+|compute)|can't\s+(?:exist|occur|stand|hold|be\s+\w+|compute)|must\s+not\s+be(?:\s+\w+)?|no\s+[a-z0-9_-]+)\s*$",
+                    before,
+                    re.IGNORECASE,
+                ):
+                    return raw_constraint
+
+            # Family 1b: active drop/omit/ignore/dispense verbs & noun phrases
+            verb_drop_re = re.compile(
+                rf"\b(drops?|dropped|dropping|omits?|omitted|omitting|ignores?|ignored|ignoring|dispenses?\s+with|dispensed\s+with|dispensing\s+with|discards?|discarded|discarding|excludes?|excluded|excluding|eliminates?|eliminated|eliminating|strips?|stripped|stripping|bypasses?|bypassed|bypassing|skips?|skipped|skipping|removes?|removed|removing|waives?|waived|waiving|no\s+need\s+for|no\s+requirement\s+(?:for|of)){_OPT_DROP_FILLERS}\s+{c_pat}(?=$|[^a-z0-9_])",
+                re.IGNORECASE,
+            )
+            for m in verb_drop_re.finditer(line):
+                before = line[max(0, m.start() - 52):m.start()]
+                if not re.search(
+                    r"\b(?:never|not|do\s+not|don't|does\s+not|doesn't|did\s+not|didn't|must\s+not|mustn't|cannot|can't|could\s+not|couldn't|should\s+not|shouldn't|shall\s+not|will\s+not|won't|refuses?\s+to|refusing\s+to|forbids?|prohibits?|without\s+ever)\s+(?:ever\s+|silently\s+|simply\s+|merely\s+)?$",
+                    before,
+                    re.IGNORECASE,
+                ):
+                    return raw_constraint
+
+            # Family 1c: does not require / need not account for
+            not_require_re = re.compile(
+                rf"\b(?:does\s+not|doesn't|do\s+not|don't|need\s+not)\s+(?:require|need|include|account\s+for|preserve|enforce){_OPT_DROP_FILLERS}\s+{c_pat}(?=$|[^a-z0-9_])",
+                re.IGNORECASE,
+            )
+            for m in not_require_re.finditer(line):
+                before = line[max(0, m.start() - 36):m.start()]
+                if not re.search(r"\b(?:false\s+that|never\s+claim\s+that|not\s+true\s+that)\s*$", before, re.IGNORECASE):
+                    return raw_constraint
+
+            # Family 2a: post-copula demotion/negation predicates
+            post_copula_re = re.compile(
+                rf"(?:^|(?<=[^a-z0-9_])){c_pat}(?:\s+(?:requirement|requirements|constraint|constraints|condition|conditions|criterion|criteria|term|factor))?\s+{_COPULA_SOURCE}(?:\s+{_MOD_SOURCE}){{0,3}}\s+{_DEMOTED_SOURCE}(?=$|[^a-z0-9_])",
+                re.IGNORECASE,
+            )
+            if post_copula_re.search(line):
+                return raw_constraint
+
+            # Family 2b: active treat(s)/consider(s)/deem(s) <c> as optional/secondary/dispensable
+            treat_demote_re = re.compile(
+                rf"\b(?:treats?|treating|considers?|considering|regards?|regarding|views?|viewing|deems?|deeming|declares?|declaring|renders?|rendering|makes?|making){_OPT_DROP_FILLERS}\s+{c_pat}\s+(?:as\s+|to\s+be\s+)?{_DEMOTED_SOURCE}(?=$|[^a-z0-9_])",
+                re.IGNORECASE,
+            )
+            for m in treat_demote_re.finditer(line):
+                before = line[max(0, m.start() - 52):m.start()]
+                if not re.search(
+                    r"\b(?:never|not|do\s+not|don't|does\s+not|doesn't|did\s+not|didn't|must\s+not|mustn't|cannot|can't|could\s+not|couldn't|should\s+not|shouldn't|shall\s+not|will\s+not|won't|refuses?\s+to|refusing\s+to|forbids?|prohibits?)\s+(?:ever\s+|silently\s+|simply\s+|merely\s+)?$",
+                    before,
+                    re.IGNORECASE,
+                ):
+                    return raw_constraint
+
+        # Family 3: Unmarked Zone 2A partial-definition equivalence collapse (B => A dilution)
+        if not is_explicit_open_or_partial_scaffold(line):
+            if (not require_term_mention or _mentions_term(line, lock.term)) and (
+                re.search(
+                    r"\b(?:eliminative\s+constraints?|required\s+constraints?|locked\s+constraints?)\s+(?:is|are|was|were|becomes?|remains?|can\s+be|may\s+be|treated\s+as|considered)\s+(?:now\s+|merely\s+|completely\s+|treated\s+as\s+)?(?:dropped|ignored|omitted|optional|dispensable|unnecessary|secondary|non-?essential|inessential|non-?binding)\b",
+                    line,
+                    re.IGNORECASE,
+                )
+                or re.search(
+                    r"\bwithout\s+(?:any\s+|its\s+|the\s+)?(?:eliminative|required)\s+constraints?\b",
+                    line,
+                    re.IGNORECASE,
+                )
+            ):
+                return constraints[0]
+
+            for ptr in pointers:
+                p_trim = ptr.strip()
+                if not p_trim:
+                    continue
+                p_pat = _phrase_pattern(p_trim)
+                converse_re = re.compile(
+                    rf"(?:\b(?:any|every|all|each|whatever\s+is(?:\s+a|\s+an)?)\s+(?:mere\s+|pure\s+|simple\s+)?{p_pat}\b[^.;\n]{{0,80}}\b(?:is|are|counts?\s+as|equals?|equates?\s+to|constitutes?|qualifies\s+as)\s+(?:a\s+|an\s+|the\s+)?{t_pat}|(?:^|(?<=[^a-z0-9_])){p_pat}\s+alone\s+(?:is|counts?\s+as|suffices?\s+for|establishes|equals?)\s+(?:a\s+|an\s+|the\s+)?{t_pat})(?=$|[^a-z0-9_])",
+                    re.IGNORECASE,
+                )
+                if converse_re.search(line):
+                    for c in constraints:
+                        if c.strip() and not re.search(_phrase_pattern(c), line, re.IGNORECASE):
+                            return c
+
+            reductive_def_re = re.compile(
+                rf"(?:^|(?<=[^a-z0-9_])){t_pat}\s+(?:is\s+defined\s+(?:solely|merely|simply|purely|exclusively|only)?\s*as|is\s+redefined\s+as|(?:just|simply|merely|only)\s+means|means\s+(?:solely|merely|simply|purely|only|nothing\s+more\s+than|nothing\s+but)|equates?\s+(?:solely\s+|merely\s+|simply\s+|directly\s+)?to|is\s+(?:identical|equivalent|synonymous)\s+(?:to|with)|reduces?\s+to|boils?\s+down\s+to|amounts?\s+to|is\s+(?:merely|simply|solely|purely|exclusively|just|only|nothing\s+more\s+than|nothing\s+but)|:=)",
+                re.IGNORECASE,
+            )
+            bare_reductive_sense = (
+                not require_term_mention
+                and bool(
+                    re.match(
+                        r"^(?:merely|simply|solely|purely|exclusively|just|only|nothing\s+more\s+than|nothing\s+but)\b",
+                        line,
+                        re.IGNORECASE,
+                    )
+                )
+            )
+            if (reductive_def_re.search(line) or bare_reductive_sense) and any(
+                p.strip() and re.search(_phrase_pattern(p), line, re.IGNORECASE)
+                for p in pointers
+            ):
+                for c in constraints:
+                    if c.strip() and not re.search(_phrase_pattern(c), line, re.IGNORECASE):
+                        return c
+
+    return None
+
+
+def check_dropped_constraint_rupture(lock: GlossaryLock, claim: str) -> Optional[str]:
+    return detect_dropped_constraint_rupture(lock, claim, require_term_mention=True)
+
+
 def check_semantic_integrity(lock: GlossaryLock, claim: str) -> IntegrityHit:
     u = claim.lower().strip()
     term_lower = lock.term.lower()
-    
-    # Inversion Attack: Term used, referent discarded/flipped
-    if term_lower in u:
-        if term_lower == "logos" and ("arbitrary noise" in u or "human construct" in u or "social convention" in u):
+
+    if _mentions_term(claim, lock.term):
+        dropped = check_dropped_constraint_rupture(lock, claim)
+        if dropped:
+            return IntegrityHit(
+                "semantic-integrity",
+                "identity",
+                "subversion",
+                lock.term,
+                lock.locked_def,
+                claim,
+                "obtuse",
+                "redirect",
+                f"Candidate semantic identity rupture (w != R): token '{lock.term}' retained while required eliminative constraint '{dropped}' was dropped. Mint a distinct term or restore '{dropped}'.",
+            )
+        if term_lower == "logos" and (
+            "arbitrary noise" in u
+            or "human construct" in u
+            or "social construct" in u
+            or "social convention" in u
+            or "human convention" in u
+        ):
             return IntegrityHit(
                 "semantic-integrity", "identity", "inversion", lock.term, lock.locked_def, claim, "obtuse", "redirect",
                 "Inversion: Logos refers to antecedent ordering principles, not arbitrary social construct or noise. Reroot claim to respect antecedent constraint."
             )
-        if term_lower == "telos" and ("random drift" in u or "empty artifact" in u):
+        if term_lower == "telos" and ("random drift" in u or "empty artifact" in u or "meaningless" in u):
             return IntegrityHit(
                 "semantic-integrity", "identity", "inversion", lock.term, lock.locked_def, claim, "obtuse", "redirect",
                 "Inversion: Telos defines directional orientation for outcome hierarchy, not random drift. Restore telic orientation."
             )
-        if term_lower == "causal interaction" and ("passive observation" in u or "pure correlation" in u):
+        if term_lower == "causal interaction" and ("passive observation" in u or "pure correlation" in u or "no friction" in u):
             return IntegrityHit(
                 "semantic-integrity", "identity", "inversion", lock.term, lock.locked_def, claim, "obtuse", "redirect",
                 "Inversion: Causal interaction requires environmental friction/action, not passive correlation. Restore friction requirement."
@@ -162,6 +572,21 @@ class EmpiricalEvidence:
     provenance: ProvenanceChain
     relevance_score: float
 
+def normalize_provenance_text(text: str) -> str:
+    norm = unicodedata.normalize("NFKC", text or "").strip()
+    norm = re.sub(r'^["\'“”‘’`]+|["\'“”‘’`]+$', "", norm)
+    norm = re.sub(r"\s+", " ", norm).strip().lower()
+    return norm
+
+
+def is_tautological_interpretation(literal_quote: str, derived_interpretation: str) -> bool:
+    q_norm = normalize_provenance_text(literal_quote)
+    d_norm = normalize_provenance_text(derived_interpretation)
+    if not d_norm:
+        return True
+    return q_norm == d_norm
+
+
 def validate_provenance_chain(evidence: EmpiricalEvidence, source_artifact_text: Optional[str] = None) -> bool:
     p = evidence.provenance
     has_fields = bool(
@@ -172,8 +597,8 @@ def validate_provenance_chain(evidence: EmpiricalEvidence, source_artifact_text:
     )
     if not has_fields:
         return False
-    # Prohibit tautological self-paraphrase
-    if p.literal_quote.strip().lower() == p.derived_interpretation.strip().lower():
+    # Prohibit tautological self-paraphrase (normalized NFKC, quotes, whitespace, case)
+    if is_tautological_interpretation(p.literal_quote, p.derived_interpretation):
         return False
     # Exact span validation when source artifact is provided (SSRL EvidenceAnchor)
     if source_artifact_text:
@@ -211,6 +636,777 @@ def assert_live_retriever(retriever: EvidenceRetriever) -> None:
         raise RuntimeError(
             "Active RAG requires a live EvidenceRetriever; FixtureEvidenceRetriever is test-only"
         )
+
+
+DEFAULT_VERTEX_SEARCH_PROJECT = "1079017551376"
+DEFAULT_VERTEX_SEARCH_QUOTA_PROJECT = "gen-lang-client-0934625583"
+DEFAULT_VERTEX_SEARCH_LOCATION = "global"
+DEFAULT_VERTEX_SEARCH_COLLECTION = "default_collection"
+DEFAULT_VERTEX_SEARCH_ENGINE_ID = "sovereign-prism-engine"
+DEFAULT_VERTEX_SEARCH_DATA_STORE_ID = "sovereign-knowledge-store"
+DEFAULT_VERTEX_SEARCH_SERVING_CONFIG_ID = "default_search"
+DEFAULT_VERTEX_SEARCH_SERVING_CONFIG = (
+    "projects/1079017551376/locations/global/collections/default_collection/engines/sovereign-prism-engine/servingConfigs/default_search"
+)
+
+_SERVING_CONFIG_RE = re.compile(
+    r"^projects/[^/]+/locations/[^/]+/(?:collections/[^/]+/)?(?:engines|dataStores)/[^/]+/servingConfigs/[^/:]+$"
+)
+
+
+@dataclass(frozen=True)
+class VertexSearchHit:
+    source_id: str
+    document_id: str
+    primary_doc: str
+    literal_quote: str
+    locator: str
+    source_digest: str
+    digest_kind: str
+    extraction_kind: str
+    relevance_score: float
+    document_name: Optional[str] = None
+    title: Optional[str] = None
+    exact_span_match: Optional[bool] = None
+    struct_data: Optional[Dict[str, Any]] = None
+
+    @property
+    def sourceId(self) -> str:
+        return self.source_id
+
+    @property
+    def documentId(self) -> str:
+        return self.document_id
+
+    @property
+    def documentName(self) -> Optional[str]:
+        return self.document_name
+
+    @property
+    def primaryDoc(self) -> str:
+        return self.primary_doc
+
+    @property
+    def literalQuote(self) -> str:
+        return self.literal_quote
+
+    @property
+    def sourceDigest(self) -> str:
+        return self.source_digest
+
+    @property
+    def digestKind(self) -> str:
+        return self.digest_kind
+
+    @property
+    def extractionKind(self) -> str:
+        return self.extraction_kind
+
+    @property
+    def relevanceScore(self) -> float:
+        return self.relevance_score
+
+    @property
+    def exactSpanMatch(self) -> Optional[bool]:
+        return self.exact_span_match
+
+    @property
+    def structData(self) -> Optional[Dict[str, Any]]:
+        return self.struct_data
+
+
+def _opt_get(options: Optional[Dict[str, Any]], *keys: str) -> Any:
+    if not options:
+        return None
+    for k in keys:
+        if k in options and options[k] is not None:
+            return options[k]
+    return None
+
+
+def _non_empty_str(val: Any) -> Optional[str]:
+    if isinstance(val, str):
+        t = val.strip()
+        return t if t else None
+    return None
+
+
+def _to_finite_int(val: Any) -> Optional[int]:
+    if isinstance(val, bool):
+        return None
+    if isinstance(val, int):
+        return val
+    if isinstance(val, float) and math.isfinite(val):
+        return int(val)
+    if isinstance(val, str) and re.match(r"^-?\d+$", val.strip()):
+        return int(val.strip())
+    return None
+
+
+def resolve_vertex_search_serving_config(options: Optional[Dict[str, Any]] = None) -> str:
+    explicit = _opt_get(options, "serving_config", "servingConfig")
+    if explicit is not None:
+        if not isinstance(explicit, str):
+            raise ValueError("serving_config must be a string")
+        normalized = re.sub(r":search$", "", explicit.strip().strip("/"), flags=re.IGNORECASE)
+        if not _SERVING_CONFIG_RE.match(normalized):
+            raise ValueError(f"Invalid Discovery Engine servingConfig resource path: {explicit}")
+        return normalized
+
+    project = str(_opt_get(options, "project_id", "projectId") or DEFAULT_VERTEX_SEARCH_PROJECT).strip()
+    location = str(_opt_get(options, "location") or DEFAULT_VERTEX_SEARCH_LOCATION).strip()
+    collection = str(_opt_get(options, "collection") or DEFAULT_VERTEX_SEARCH_COLLECTION).strip()
+    serving_cfg_id = str(
+        _opt_get(options, "serving_config_id", "servingConfigId") or DEFAULT_VERTEX_SEARCH_SERVING_CONFIG_ID
+    ).strip()
+
+    if not project or not location or not collection or not serving_cfg_id:
+        raise ValueError("Invalid Discovery Engine servingConfig component: empty segment")
+
+    data_store_id = _non_empty_str(_opt_get(options, "data_store_id", "dataStoreId"))
+    engine_id = _non_empty_str(_opt_get(options, "engine_id", "engineId"))
+
+    if data_store_id and not engine_id:
+        resolved = f"projects/{project}/locations/{location}/collections/{collection}/dataStores/{data_store_id}/servingConfigs/{serving_cfg_id}"
+    else:
+        resolved = f"projects/{project}/locations/{location}/collections/{collection}/engines/{engine_id or DEFAULT_VERTEX_SEARCH_ENGINE_ID}/servingConfigs/{serving_cfg_id}"
+
+    if not _SERVING_CONFIG_RE.match(resolved):
+        raise ValueError(f"Invalid Discovery Engine servingConfig resource path: {resolved}")
+    return resolved
+
+
+def build_vertex_search_endpoint(options: Optional[Dict[str, Any]] = None) -> str:
+    serving_config = resolve_vertex_search_serving_config(options)
+    loc_match = re.match(r"^projects/[^/]+/locations/([^/]+)/", serving_config)
+    location = loc_match.group(1) if loc_match else DEFAULT_VERTEX_SEARCH_LOCATION
+
+    api_endpoint = _non_empty_str(_opt_get(options, "api_endpoint", "apiEndpoint"))
+    if api_endpoint:
+        base_endpoint = api_endpoint.rstrip("/")
+    elif location == "global":
+        base_endpoint = "https://discoveryengine.googleapis.com"
+    else:
+        base_endpoint = f"https://{location}-discoveryengine.googleapis.com"
+
+    return f"{base_endpoint}/v1/{serving_config}:search"
+
+
+def build_vertex_search_request_body(
+    query_charge: str,
+    options: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    raw_page = _opt_get(options, "page_size", "pageSize", "max_results", "maxResults")
+    page_size = 10 if raw_page is None else raw_page
+    if isinstance(page_size, bool) or not isinstance(page_size, int) or page_size <= 0:
+        raise ValueError("pageSize must be a positive integer")
+
+    raw_seg = _opt_get(options, "max_extractive_segment_count", "maxExtractiveSegmentCount")
+    max_seg = 3 if raw_seg is None else raw_seg
+    raw_ans = _opt_get(options, "max_extractive_answer_count", "maxExtractiveAnswerCount")
+    max_ans = 1 if raw_ans is None else raw_ans
+
+    if isinstance(max_seg, bool) or not isinstance(max_seg, int) or not (0 <= max_seg <= 10):
+        raise ValueError("maxExtractiveSegmentCount must be an integer between 0 and 10")
+    if isinstance(max_ans, bool) or not isinstance(max_ans, int) or not (0 <= max_ans <= 5):
+        raise ValueError("maxExtractiveAnswerCount must be an integer between 0 and 5")
+    if max_seg + max_ans <= 0:
+        raise ValueError("At least one verbatim extractive channel must be > 0")
+
+    raw_score = _opt_get(options, "return_extractive_segment_score", "returnExtractiveSegmentScore")
+    return_score = True if raw_score is None else bool(raw_score)
+
+    body: Dict[str, Any] = {
+        "query": query_charge.strip(),
+        "pageSize": page_size,
+        "contentSearchSpec": {
+            "extractiveContentSpec": {
+                "maxExtractiveSegmentCount": max_seg,
+                "maxExtractiveAnswerCount": max_ans,
+                "returnExtractiveSegmentScore": return_score,
+            },
+            "snippetSpec": {
+                "returnSnippet": False,
+            },
+        },
+    }
+    flt = _non_empty_str(_opt_get(options, "filter"))
+    if flt:
+        body["filter"] = flt
+    return body
+
+
+def _resolve_vertex_locator(
+    item: Dict[str, Any],
+    struct_data: Dict[str, Any],
+    extraction_kind: str,
+    item_index: int,
+) -> str:
+    direct = _non_empty_str(item.get("locator"))
+    if direct:
+        return direct
+
+    parts: List[str] = []
+    heading_val = (
+        item.get("ancestorHeading")
+        or item.get("ancestor_heading")
+        or item.get("heading")
+        or item.get("section")
+        or struct_data.get("ancestor_heading")
+        or struct_data.get("heading")
+        or struct_data.get("section")
+    )
+    if isinstance(heading_val, list):
+        h_parts = [s for s in (_non_empty_str(x) for x in heading_val) if s]
+        if h_parts:
+            parts.append(" > ".join(h_parts))
+    else:
+        h_str = _non_empty_str(heading_val)
+        if h_str:
+            parts.append(h_str)
+
+    page_val = (
+        item.get("pageIdentifier")
+        if item.get("pageIdentifier") is not None
+        else item.get("page_identifier")
+        if item.get("page_identifier") is not None
+        else item.get("pageNumber")
+        if item.get("pageNumber") is not None
+        else item.get("page_number")
+        if item.get("page_number") is not None
+        else struct_data.get("page_identifier")
+        if struct_data.get("page_identifier") is not None
+        else struct_data.get("page")
+    )
+    if isinstance(page_val, (int, float)) and not isinstance(page_val, bool) and math.isfinite(page_val):
+        parts.append(f"p.{int(page_val) if float(page_val).is_integer() else page_val}")
+    else:
+        p_str = _non_empty_str(page_val)
+        if p_str:
+            parts.append(p_str if re.match(r"^(?:p\.|page\b)", p_str, re.IGNORECASE) else f"p.{p_str}")
+
+    line_start = _to_finite_int(
+        item.get("lineStart")
+        if item.get("lineStart") is not None
+        else item.get("line_start")
+        if item.get("line_start") is not None
+        else struct_data.get("line_start")
+        if struct_data.get("line_start") is not None
+        else struct_data.get("lineStart")
+    )
+    if line_start is not None:
+        line_end = _to_finite_int(
+            item.get("lineEnd")
+            if item.get("lineEnd") is not None
+            else item.get("line_end")
+            if item.get("line_end") is not None
+            else struct_data.get("line_end")
+            if struct_data.get("line_end") is not None
+            else struct_data.get("lineEnd")
+        )
+        if line_end is not None and line_end >= line_start and line_end != line_start:
+            parts.append(f"L{line_start}-L{line_end}")
+        else:
+            parts.append(f"L{line_start}")
+
+    byte_start = _to_finite_int(
+        item.get("byteStart")
+        if item.get("byteStart") is not None
+        else item.get("byte_start")
+        if item.get("byte_start") is not None
+        else struct_data.get("byte_start")
+        if struct_data.get("byte_start") is not None
+        else struct_data.get("byteStart")
+    )
+    if byte_start is not None:
+        byte_end = _to_finite_int(
+            item.get("byteEnd")
+            if item.get("byteEnd") is not None
+            else item.get("byte_end")
+            if item.get("byte_end") is not None
+            else struct_data.get("byte_end")
+            if struct_data.get("byte_end") is not None
+            else struct_data.get("byteEnd")
+        )
+        if byte_end is not None and byte_end >= byte_start:
+            parts.append(f"bytes:{byte_start}-{byte_end}")
+        else:
+            parts.append(f"byte:{byte_start}")
+
+    if parts:
+        return "; ".join(parts)
+
+    struct_loc = _non_empty_str(struct_data.get("locator"))
+    if struct_loc:
+        return struct_loc
+
+    chunk_id = _non_empty_str(item.get("chunkId") or item.get("chunk_id"))
+    prefix = f"chunk:{chunk_id}; " if chunk_id else ""
+    return f"{prefix}{extraction_kind}[{item_index}]"
+
+
+def _resolve_vertex_digest(
+    primary_doc: str,
+    locator: str,
+    literal_quote: str,
+    raw_bytes: Optional[bytes],
+    struct_data: Dict[str, Any],
+    derived_struct_data: Dict[str, Any],
+    options: Optional[Dict[str, Any]] = None,
+) -> Optional[Tuple[str, str]]:
+    explicit_candidates = [
+        struct_data.get("sha256"),
+        derived_struct_data.get("sha256"),
+        struct_data.get("content_sha256"),
+        struct_data.get("source_digest"),
+        struct_data.get("sourceDigest"),
+        derived_struct_data.get("source_digest"),
+        derived_struct_data.get("sourceDigest"),
+    ]
+    for cand in explicit_candidates:
+        s = _non_empty_str(cand)
+        if not s:
+            continue
+        m = re.match(r"^(?:sha256:)?([0-9a-fA-F]{64})$", s, re.IGNORECASE)
+        if m:
+            return (m.group(1).lower(), "sha256")
+        if s.startswith("etag:"):
+            return (s, "etag")
+        if s.startswith("crc32c:"):
+            return (s, "crc32c")
+        if s.startswith("generation:"):
+            return (s, "generation")
+        if s.startswith("span-sha256:"):
+            return (s, "span_sha256")
+        return (s, "etag")
+
+    if raw_bytes is not None:
+        return (hashlib.sha256(raw_bytes).hexdigest(), "sha256")
+
+    etag_raw = _non_empty_str(
+        struct_data.get("etag") or derived_struct_data.get("etag") or struct_data.get("gcs_etag")
+    )
+    if etag_raw:
+        if etag_raw.startswith("etag:"):
+            return (etag_raw, "etag")
+        clean = re.sub(r"^W/", "", etag_raw, flags=re.IGNORECASE).strip('"').strip()
+        if clean:
+            return (f"etag:{clean}", "etag")
+
+    crc_raw = _non_empty_str(
+        struct_data.get("crc32c") or derived_struct_data.get("crc32c") or struct_data.get("gcs_crc32c")
+    )
+    if crc_raw:
+        return (crc_raw if crc_raw.startswith("crc32c:") else f"crc32c:{crc_raw}", "crc32c")
+
+    gen_val = (
+        struct_data.get("generation")
+        if struct_data.get("generation") is not None
+        else derived_struct_data.get("generation")
+        if derived_struct_data.get("generation") is not None
+        else struct_data.get("gcs_generation")
+    )
+    if isinstance(gen_val, (int, float)) and not isinstance(gen_val, bool) and math.isfinite(gen_val):
+        gen_str: Optional[str] = str(int(gen_val))
+    else:
+        gen_str = _non_empty_str(gen_val)
+    if gen_str:
+        return (gen_str if gen_str.startswith("generation:") else f"generation:{gen_str}", "generation")
+
+    if bool(_opt_get(options, "require_upstream_digest", "requireUpstreamDigest")):
+        return None
+
+    span_hex = hashlib.sha256(f"{primary_doc}\0{locator}\0{literal_quote}".encode("utf-8")).hexdigest()
+    return (f"span-sha256:{span_hex}", "span_sha256")
+
+
+def extract_vertex_search_hits(
+    response: Dict[str, Any],
+    options: Optional[Dict[str, Any]] = None,
+) -> List[VertexSearchHit]:
+    if not isinstance(response, dict):
+        return []
+    results = response.get("results")
+    if not isinstance(results, list):
+        return []
+
+    raw_max = _opt_get(options, "max_results", "maxResults", "page_size", "pageSize")
+    max_results = 10 if raw_max is None else int(raw_max)
+    require_gcs = bool(_opt_get(options, "require_gcs_uri", "requireGcsUri"))
+    source_artifacts = _opt_get(options, "source_artifacts", "sourceArtifacts") or {}
+
+    hits: List[VertexSearchHit] = []
+    for result_idx, result in enumerate(results):
+        if len(hits) >= max_results:
+            break
+        if not isinstance(result, dict):
+            continue
+        doc = result.get("document")
+        if not isinstance(doc, dict):
+            continue
+
+        struct_data = doc.get("structData") if isinstance(doc.get("structData"), dict) else (
+            doc.get("struct_data") if isinstance(doc.get("struct_data"), dict) else {}
+        )
+        derived_struct_data = doc.get("derivedStructData") if isinstance(doc.get("derivedStructData"), dict) else (
+            doc.get("derived_struct_data") if isinstance(doc.get("derived_struct_data"), dict) else {}
+        )
+        content_obj = doc.get("content") if isinstance(doc.get("content"), dict) else {}
+
+        primary_doc: Optional[str] = None
+        for cand in [
+            derived_struct_data.get("link"),
+            derived_struct_data.get("gcs_uri"),
+            derived_struct_data.get("uri"),
+            struct_data.get("gcs_uri"),
+            struct_data.get("uri"),
+            struct_data.get("source_uri"),
+            struct_data.get("sourceUri"),
+            struct_data.get("primary_doc"),
+            struct_data.get("primaryDoc"),
+            struct_data.get("link"),
+            content_obj.get("uri"),
+        ]:
+            s = _non_empty_str(cand)
+            if s:
+                primary_doc = s
+                break
+        if not primary_doc:
+            continue
+        if require_gcs and not primary_doc.startswith("gs://"):
+            continue
+
+        segments = derived_struct_data.get("extractive_segments")
+        if not isinstance(segments, list):
+            segments = derived_struct_data.get("extractiveSegments")
+        if not isinstance(segments, list):
+            segments = []
+
+        answers = derived_struct_data.get("extractive_answers")
+        if not isinstance(answers, list):
+            answers = derived_struct_data.get("extractiveAnswers")
+        if not isinstance(answers, list):
+            answers = []
+
+        if not segments and not answers:
+            continue
+
+        raw_text: Optional[str] = None
+        raw_bytes: Optional[bytes] = None
+        if isinstance(source_artifacts, dict) and isinstance(source_artifacts.get(primary_doc), str):
+            raw_text = source_artifacts[primary_doc]
+            raw_bytes = raw_text.encode("utf-8")
+        elif isinstance(struct_data.get("raw_content"), str):
+            raw_text = struct_data["raw_content"]
+            raw_bytes = raw_text.encode("utf-8")
+        elif _non_empty_str(content_obj.get("rawBytes")):
+            raw_bytes = base64.b64decode(content_obj["rawBytes"].strip())
+            raw_text = raw_bytes.decode("utf-8", errors="replace")
+
+        doc_name = _non_empty_str(doc.get("name"))
+        doc_name_tail = doc_name.split("/")[-1] if doc_name and "/" in doc_name else doc_name
+        document_id = (
+            _non_empty_str(doc.get("id"))
+            or _non_empty_str(result.get("id"))
+            or doc_name_tail
+            or hashlib.sha256(primary_doc.encode("utf-8")).hexdigest()[:16]
+        )
+        base_source_id = (
+            _non_empty_str(struct_data.get("ssrl_id"))
+            or _non_empty_str(struct_data.get("source_id"))
+            or _non_empty_str(struct_data.get("sourceId"))
+            or f"VERTEX-{document_id}"
+        )
+        title = _non_empty_str(derived_struct_data.get("title") or struct_data.get("title"))
+
+        tagged = [("extractive_segment", idx, seg) for idx, seg in enumerate(segments)] + [
+            ("extractive_answer", idx, ans) for idx, ans in enumerate(answers)
+        ]
+        seen_quotes: Set[str] = set()
+        emitted_for_doc = 0
+
+        for extraction_kind, item_idx, item in tagged:
+            if len(hits) >= max_results:
+                break
+            if not isinstance(item, dict):
+                continue
+            if item.get("isVerbatim") is False or item.get("verbatim") is False or item.get("generative") is True:
+                continue
+            content_str = item.get("content")
+            if not isinstance(content_str, str):
+                continue
+            literal_quote = content_str.strip()
+            if not literal_quote or literal_quote in seen_quotes:
+                continue
+
+            exact_span_match: Optional[bool] = None
+            if raw_text is not None:
+                if literal_quote not in raw_text:
+                    continue
+                exact_span_match = True
+
+            locator = _resolve_vertex_locator(item, struct_data, extraction_kind, item_idx)
+            digest_info = _resolve_vertex_digest(
+                primary_doc, locator, literal_quote, raw_bytes, struct_data, derived_struct_data, options
+            )
+            if digest_info is None:
+                continue
+
+            seen_quotes.add(literal_quote)
+            source_id = base_source_id if emitted_for_doc == 0 else f"{base_source_id}#{emitted_for_doc + 1}"
+
+            model_scores = result.get("modelScores") or result.get("model_scores") or {}
+            rel_vals = (
+                model_scores.get("relevance_score", {}).get("values")
+                if isinstance(model_scores, dict) and isinstance(model_scores.get("relevance_score"), dict)
+                else None
+            )
+            model_val = rel_vals[0] if isinstance(rel_vals, list) and rel_vals else None
+            score_val: Optional[float] = None
+            for sc in [
+                item.get("relevanceScore"),
+                item.get("relevance_score"),
+                model_val,
+                struct_data.get("relevance_score"),
+            ]:
+                if isinstance(sc, (int, float)) and not isinstance(sc, bool) and math.isfinite(sc):
+                    norm_sc = (float(sc) + 1.0) / 2.0 if float(sc) < 0 else float(sc)
+                    score_val = max(0.0, min(1.0, round(norm_sc, 6)))
+                    break
+            if score_val is None:
+                score_val = round(max(0.01, 1.0 - result_idx * 0.05 - emitted_for_doc * 0.01), 6)
+
+            emitted_for_doc += 1
+            hits.append(
+                VertexSearchHit(
+                    source_id=source_id,
+                    document_id=document_id,
+                    primary_doc=primary_doc,
+                    literal_quote=literal_quote,
+                    locator=locator,
+                    source_digest=digest_info[0],
+                    digest_kind=digest_info[1],
+                    extraction_kind=extraction_kind,
+                    relevance_score=score_val,
+                    document_name=doc_name,
+                    title=title,
+                    exact_span_match=exact_span_match,
+                    struct_data=dict(struct_data) if struct_data else None,
+                )
+            )
+
+    return hits
+
+
+def _execute_vertex_search_request(
+    query_charge: str,
+    options: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    if not query_charge or not query_charge.strip():
+        return {"results": []}
+
+    serving_config = resolve_vertex_search_serving_config(options)
+    url = build_vertex_search_endpoint(options)
+    body = build_vertex_search_request_body(query_charge, options)
+
+    raw_qp = _opt_get(options, "quota_project_id", "quotaProjectId")
+    if raw_qp is not None:
+        quota_project = str(raw_qp).strip()
+    else:
+        proj_match = re.match(r"^projects/([^/]+)/", serving_config)
+        proj = proj_match.group(1) if proj_match else DEFAULT_VERTEX_SEARCH_PROJECT
+        quota_project = (
+            DEFAULT_VERTEX_SEARCH_QUOTA_PROJECT
+            if proj in (DEFAULT_VERTEX_SEARCH_PROJECT, DEFAULT_VERTEX_SEARCH_QUOTA_PROJECT)
+            else proj
+        )
+
+    transport = _opt_get(options, "search_transport", "searchTransport")
+    opt_token = _non_empty_str(_opt_get(options, "access_token", "accessToken"))
+    if not opt_token:
+        token_fn = _opt_get(options, "get_access_token", "getAccessToken")
+        if callable(token_fn):
+            opt_token = _non_empty_str(token_fn())
+
+    if transport is not None:
+        if not callable(transport):
+            raise TypeError("search_transport must be callable when provided")
+        headers: Dict[str, str] = {"Content-Type": "application/json"}
+        if quota_project:
+            headers["X-Goog-User-Project"] = quota_project
+        if opt_token:
+            headers["Authorization"] = f"Bearer {opt_token}"
+        return transport(
+            {
+                "url": url,
+                "servingConfig": serving_config,
+                "serving_config": serving_config,
+                "headers": headers,
+                "body": body,
+            }
+        )
+
+    env_token = (
+        os.environ.get("VERTEX_SEARCH_ACCESS_TOKEN")
+        or os.environ.get("CLOUDSDK_AUTH_ACCESS_TOKEN")
+        or os.environ.get("GOOGLE_OAUTH_ACCESS_TOKEN")
+        or ""
+    ).strip()
+    token = opt_token or env_token
+    if not token:
+        raise RuntimeError(
+            "Vertex AI Search live retrieval requires an access token (pass access_token, get_access_token, search_transport, or set CLOUDSDK_AUTH_ACCESS_TOKEN)"
+        )
+
+    req_headers: Dict[str, str] = {
+        "Authorization": f"Bearer {token}",
+        "Content-Type": "application/json",
+    }
+    if quota_project:
+        req_headers["X-Goog-User-Project"] = quota_project
+
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(body).encode("utf-8"),
+        headers=req_headers,
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            payload = resp.read().decode("utf-8")
+            return json.loads(payload)
+    except urllib.error.HTTPError as exc:
+        err_body = exc.read().decode("utf-8", errors="replace")[:500]
+        raise RuntimeError(f"Vertex AI Search request failed with HTTP {exc.code}: {err_body}") from exc
+
+
+def search_vertex_corpus(
+    query_charge: str,
+    options: Optional[Dict[str, Any]] = None,
+) -> List[VertexSearchHit]:
+    if not query_charge or not query_charge.strip():
+        return []
+    response = _execute_vertex_search_request(query_charge, options)
+    return extract_vertex_search_hits(response, options)
+
+
+def adapt_vertex_search_response(
+    response: Dict[str, Any],
+    query_charge: str,
+    derive_interpretation: Callable[[VertexSearchHit, str], str],
+    options: Optional[Dict[str, Any]] = None,
+) -> List[EmpiricalEvidence]:
+    if not callable(derive_interpretation):
+        raise TypeError(
+            "Vertex AI Search live retrieval requires an explicit derive_interpretation(hit, query_charge) function"
+        )
+    serving_config = resolve_vertex_search_serving_config(options)
+    source_artifacts = _opt_get(options, "source_artifacts", "sourceArtifacts") or {}
+    hits = extract_vertex_search_hits(response, options)
+    out: List[EmpiricalEvidence] = []
+
+    for hit in hits:
+        raw_derived = derive_interpretation(hit, query_charge)
+        if not isinstance(raw_derived, str):
+            continue
+        derived_interp = raw_derived.strip()
+        if not derived_interp or is_tautological_interpretation(hit.literal_quote, derived_interp):
+            continue
+
+        custom_ctx = _non_empty_str(hit.struct_data.get("empirical_context")) if hit.struct_data else None
+        if custom_ctx:
+            empirical_ctx = (
+                f"{custom_ctx} [Vertex AI Search {hit.extraction_kind}; locator={hit.locator}; digest={hit.source_digest}]"
+            )
+        else:
+            title_clause = f' from "{hit.title}"' if hit.title else ""
+            empirical_ctx = (
+                f"Vertex AI Search ({serving_config}) verbatim {hit.extraction_kind}{title_clause}; locator={hit.locator}; digest={hit.source_digest}."
+            )
+
+        ev = EmpiricalEvidence(
+            source_id=hit.source_id,
+            provenance=ProvenanceChain(
+                primary_doc=hit.primary_doc,
+                literal_quote=hit.literal_quote,
+                empirical_context=empirical_ctx,
+                derived_interpretation=derived_interp,
+                locator=hit.locator,
+                source_digest=hit.source_digest,
+                exact_span_match=hit.exact_span_match,
+            ),
+            relevance_score=hit.relevance_score,
+        )
+        artifact_txt = source_artifacts.get(hit.primary_doc) if isinstance(source_artifacts, dict) else None
+        if validate_provenance_chain(ev, artifact_txt):
+            out.append(ev)
+
+    return out
+
+
+_UNSET = object()
+
+
+def make_vertex_search_live_fetch(
+    options: Optional[Dict[str, Any]] = None,
+    derive_interpretation: Any = _UNSET,
+    **kwargs: Any,
+) -> Callable[[str], List[EmpiricalEvidence]]:
+    if options is not None and not isinstance(options, dict):
+        raise TypeError("options must be a dict when provided")
+    merged: Dict[str, Any] = {}
+    if options:
+        merged.update(options)
+    if kwargs:
+        merged.update(kwargs)
+
+    if derive_interpretation is not _UNSET:
+        resolved_interp = derive_interpretation
+    else:
+        resolved_interp = merged.get("derive_interpretation") or merged.get("deriveInterpretation")
+
+    if not callable(resolved_interp):
+        raise TypeError(
+            "Vertex AI Search live retrieval requires an explicit derive_interpretation(hit, query_charge) function"
+        )
+
+    resolve_vertex_search_serving_config(merged)
+    build_vertex_search_request_body("preflight", merged)
+
+    def _fetcher(query_charge: str) -> List[EmpiricalEvidence]:
+        if not query_charge or not query_charge.strip():
+            return []
+        response = _execute_vertex_search_request(query_charge, merged)
+        return adapt_vertex_search_response(response, query_charge, resolved_interp, merged)
+
+    return _fetcher
+
+
+class VertexSearchEvidenceAdapter(LiveEvidenceRetriever):
+    """Layer C LiveEvidenceRetriever backed by Google Cloud Discovery Engine (Vertex AI Search)."""
+
+    def __init__(
+        self,
+        options: Optional[Dict[str, Any]] = None,
+        derive_interpretation: Any = _UNSET,
+        **kwargs: Any,
+    ):
+        merged: Dict[str, Any] = {}
+        if isinstance(options, dict):
+            merged.update(options)
+        if kwargs:
+            merged.update(kwargs)
+        fetcher = (
+            make_vertex_search_live_fetch(merged)
+            if derive_interpretation is _UNSET
+            else make_vertex_search_live_fetch(merged, derive_interpretation)
+        )
+        super().__init__(fetcher)
+        self.serving_config = resolve_vertex_search_serving_config(merged)
+        self.endpoint_url = build_vertex_search_endpoint(merged)
+        self.servingConfig = self.serving_config
+        self.endpointUrl = self.endpoint_url
+
 
 class FixtureEvidenceRetriever(EvidenceRetriever):
     mode = "fixture"
@@ -275,13 +1471,91 @@ class TwinglassResearchNode:
     causal_mechanism: Dict[str, str]
     expected_observations: List[str]
     contrasting_observations: List[str]
-    retrieved_evidence: List[Dict]
-    semantic_locks: List[Dict[str, str]]
+    retrieved_evidence: List[Dict[str, Any]]
+    semantic_locks: List[Dict[str, Any]]
     competing_branch_ids: List[str]
     contradictions: List[str]
     unresolved_anomalies: List[str]
     confidence_score: float
     next_research_action: str
+
+
+def build_research_node(
+    node_id: str,
+    proposition_id: str,
+    claim: str,
+    mechanism: Any,
+    evidence: List[EmpiricalEvidence],
+    competing_branch_ids: List[str],
+    anomalies: List[str],
+    epistemic_status: str = "PROVISIONAL_SYNTHESIS",
+    glossary_locks: Optional[List[GlossaryLock]] = None,
+    contradictions: Optional[List[str]] = None,
+    expected_observations: Optional[List[str]] = None,
+    contrasting_observations: Optional[List[str]] = None,
+    confidence_score: float = 0.92,
+    next_research_action: str = "Execute interactive physical or code-level simulation.",
+) -> TwinglassResearchNode:
+    if epistemic_status not in EPISTEMIC_STATUSES:
+        raise ValueError(f"Unsupported epistemic_status '{epistemic_status}'. Must be one of {EPISTEMIC_STATUSES}")
+
+    if isinstance(mechanism, CausalMechanism):
+        mech_dict = {
+            "id": mechanism.id,
+            "name": mechanism.name,
+            "description": mechanism.description,
+        }
+    elif isinstance(mechanism, dict):
+        mech_dict = dict(mechanism)
+    else:
+        mech_dict = {"name": str(mechanism), "description": ""}
+
+    locks = glossary_locks if glossary_locks is not None else GLOSSARY_LOCKS
+    serialized_locks: List[Dict[str, Any]] = [
+        {
+            "term": g.term,
+            "locked_def": g.locked_def,
+            "comparative_pointers": list(g.comparative_pointers),
+            "eliminative_constraints": list(g.eliminative_constraints),
+        }
+        for g in locks
+    ]
+
+    return TwinglassResearchNode(
+        node_id=node_id,
+        parent_node_id=None,
+        originating_proposition=proposition_id,
+        claim_statement=claim,
+        epistemic_status=epistemic_status,
+        causal_mechanism=mech_dict,
+        expected_observations=expected_observations
+        if expected_observations is not None
+        else [
+            "High-dimensional (up to 11D) topological cavities form dynamically during sensory processing.",
+            "Integrated information metric Phi correlates with dynamic cavity volume.",
+        ],
+        contrasting_observations=contrasting_observations
+        if contrasting_observations is not None
+        else [
+            "Cavities collapse into flat 2D graph structures under stimulation.",
+            "Scalar spike counts account for all functional variance.",
+        ],
+        retrieved_evidence=[
+            {
+                "source_id": ev.source_id,
+                "provenance_chain": asdict(ev.provenance),
+            }
+            for ev in evidence
+        ],
+        semantic_locks=serialized_locks,
+        competing_branch_ids=list(competing_branch_ids),
+        contradictions=list(contradictions)
+        if contradictions is not None
+        else ["Flat 2D Euclidean network models fail to predict 11D clique density."],
+        unresolved_anomalies=list(anomalies),
+        confidence_score=confidence_score,
+        next_research_action=next_research_action,
+    )
 
 # =====================================================================
 # 4b. 3D TETRAHEDRAL SELF-CRITIQUE & TRI-STATE EXIT GATE
@@ -487,6 +1761,7 @@ class PresuppositionalTwinLatticeEngine:
     def run_presuppositional_research_cycle(self, target_prop_id: str = "P3"):
         print("=" * 80)
         print(" PRESUPPOSITIONAL TWIN-LATTICE RAG RESEARCH ENGINE EXECUTION")
+        print(f" Governing Methodological Relation: {GOVERNING_RESEARCH_RELATION}")
         print(" Core Invariant: gather real research along divergent routes; preserve semantic and data integrity.")
         print("=" * 80 + "\n")
 
@@ -640,36 +1915,22 @@ class PresuppositionalTwinLatticeEngine:
 
         # Step 8: Machine-Readable Node Export (TwinglassResearchNode)
         node_id = f"NODE-{uuid.uuid4().hex[:8].upper()}"
-        primary_survivor = TwinglassResearchNode(
+        primary_survivor = build_research_node(
             node_id=node_id,
-            parent_node_id=None,
-            originating_proposition=target_prop_id,
-            claim_statement=entailment,
-            epistemic_status="PROVISIONAL_SYNTHESIS",
-            causal_mechanism={
+            proposition_id=target_prop_id,
+            claim=entailment,
+            mechanism={
                 "name": "M6_cross_scale_isomorphism",
-                "description": "Cortical column simplicial cavities mirror high-dimensional manifold information integration (Consciousness Phi_G)."
+                "description": "Cortical column simplicial cavities mirror high-dimensional manifold information integration (Consciousness Phi_G).",
             },
-            expected_observations=[
-                "High-dimensional (up to 11D) topological cavities form dynamically during sensory processing.",
-                "Integrated information metric Phi correlates with dynamic cavity volume."
-            ],
-            contrasting_observations=[
-                "Cavities collapse into flat 2D graph structures under stimulation.",
-                "Scalar spike counts account for all functional variance."
-            ],
-            retrieved_evidence=[
-                {
-                    "source_id": ev.source_id,
-                    "provenance_chain": asdict(ev.provenance)
-                } for ev in retrieved_evidence_list
-            ],
-            semantic_locks=[{"term": g.term, "locked_def": g.locked_def} for g in GLOSSARY_LOCKS],
+            evidence=retrieved_evidence_list,
             competing_branch_ids=branch_node_ids,
+            anomalies=[unresolved_anomaly],
+            epistemic_status="PROVISIONAL_SYNTHESIS",
+            glossary_locks=GLOSSARY_LOCKS,
             contradictions=["Flat 2D Euclidean network models fail to predict 11D clique density."],
-            unresolved_anomalies=[unresolved_anomaly],
             confidence_score=0.92,
-            next_research_action="Targeted Tier 3 interactive code execution to simulate dynamic 11D cavity topology."
+            next_research_action="Targeted Tier 3 interactive code execution to simulate dynamic 11D cavity topology.",
         )
         self.nodes[node_id] = primary_survivor
 
@@ -688,6 +1949,7 @@ class PresuppositionalTwinLatticeEngine:
         print(f" -> Semantic Drift Rate (SDR): {sdr:.2f} (100% Locked)")
         print(f" -> Exit Gate State: {exit_gate.decision}")
         print("=" * 80 + "\n")
+        return primary_survivor
 
 # =====================================================================
 # MAIN EXECUTION

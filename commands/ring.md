@@ -9,4 +9,4 @@ Spawn lock unchanged. Isolation = empty history.
 Seats around V. Sleep writes a packet. Wake only on `why_neighbor` + `otherTrackEvidence` + referee. No calendar wake.
 `CAP: 10` stays. Live walkers only; sleeping packets do not count.
 LLMVE Energy first, width 1. General charges do not mint mythos tags.
-Do not ingest Google Drive copies. Live meaning: `Fractal-Deployment/llmve-meaning` VERSION.
+Do not ingest Google Drive copies. Live meaning: `Jadon-Fox/llmve-meaning` VERSION (`v3.0.0`, parent `Jadon-Fox/mve-meaning` `v2.0.1`).

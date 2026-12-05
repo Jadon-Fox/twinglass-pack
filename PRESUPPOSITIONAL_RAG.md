@@ -1,20 +1,22 @@
 # Presuppositional Twin-Lattice RAG Research Architecture
 **Class:** ADDON / EXTENSION SPECIFICATION  
 **Version:** 1.5.0  
-**Repository:** `Fractal-Deployment/twinglass-pack`  
-**Governing Invariant:**
-$$\boxed{\text{Ontology generates the search space; reality determines what survives.}}$$
+**Repository:** `Jadon-Fox/twinglass-pack`  
+**Governing Methodological Relation:**
+$$\boxed{\text{The presuppositional architecture constrains the search space; interaction with reality corrects its articulation and realizations.}}$$
 
 ---
 
 ## 1. Overview & Purpose
 
-This addon extends the Twinglass multi-agent architecture with a **Presupposition-Anchored RAG Research Machine**. Traditional RAG (Retrieval-Augmented Generation) is passive:
+This addon extends the TwinGlass multi-agent architecture with a **Presupposition-Anchored RAG Research Machine**. Traditional RAG (Retrieval-Augmented Generation) is passive:
 $$\text{query} \rightarrow \text{retrieve documents} \rightarrow \text{generate answer}$$
-This leads to sycophancy, confirmation bias, RAG echo chambers, and "ontology laundering" (allowing retrieved context to silently alter foundational assumptions or definitions).
+This leads to sycophancy, confirmation bias, RAG echo chambers, and "ontology laundering" (allowing retrieved context to silently alter foundational assumptions or drop eliminative constraints while keeping surface tokens).
 
 The Presuppositional Twin-Lattice RAG architecture replaces passive retrieval with active multi-agent research gathering:
-$\text{Presuppositional Axes } (P_n) \rightarrow \text{Questions } (Q) \rightarrow \text{Divergent Research Routes } (R_i) \rightarrow \text{Evidence Gathering } (E) \rightarrow \text{Integrity Monitoring} \rightarrow \text{Comparison / Synthesis / Debate as warranted}$
+$\text{Presuppositional Axes } (P_1..P_5 + w \neq R) \rightarrow \text{Questions } (Q) \rightarrow \text{Divergent Research Routes } (R_i) \rightarrow \text{Evidence Gathering } (E) \rightarrow \text{Integrity Monitoring} \rightarrow \text{Comparison / Synthesis / Debate as warranted}$
+
+This is **not** a falsification-first contract: the architecture instantiates the strongest current articulation of its presuppositions, generates consequences, interacts with reality, and refines wording, formal relations, scope, mechanism, or domain realizations while preserving lineage.
 
 ---
 
@@ -27,42 +29,65 @@ flowchart TD
     subgraph LAYER_A ["LAYER A: Presuppositional / Orienting Horizon (IMMUTABLE)"]
         P1["P1: Antecedent Principles (Logos)"]
         P2["P2: Hierarchical Differentiation (Telos)"]
+        FSP["Referential Constraint & Relational Dependency (w != R; D_w != R)"]
         P3["P3: Pattern Recognition"]
         P4["P4: Causal Interaction"]
         P5["P5: Instrumental Abstraction"]
     end
 
     subgraph LAYER_B ["LAYER B: Mediating Logic / Glass (DISCRIMINATING INTERFACE)"]
-        GLOSS["Glossary Locks & Definition Precision"]
-        LOGIC["3 Laws of Formal Logic"]
+        GLOSS["Glossary Locks (Comparative Pointers + Eliminative Constraints)"]
+        LOGIC["3 Laws of Formal Logic + Epistemic OPEN State"]
+        DRC["MVE Domain Realization Contract (Archetype Before Meter)"]
         COGNITION["Cognitive Flow: Rationalization -> Logic -> Reason"]
         GEN_LAT["Generative Lattice (Search Expansion)"]
         DISC_LAT["Research Integrity / Comparison Lattice"]
     end
 
     subgraph LAYER_C ["LAYER C: Empirical / Retrieval Domain (DYNAMIC CONTEXT)"]
-        PRIMARY["Primary Sources & Datasets"]
+        PRIMARY["Primary Sources, GCS Vault & Vertex AI Search Live RAG"]
         ACTIVE_RAG["Targeted Active RAG Queries"]
         FRICTION["Interactive Code Execution & Environmental Friction"]
     end
 
-    LAYER_A -->|"Generates orientation & initial questions"| LAYER_B
+    LAYER_A -->|"Constrains search space & initial questions"| LAYER_B
     LAYER_B -->|"Issues dynamic query charges & active RAG"| LAYER_C
     LAYER_C -->|"Returns primary empirical evidence"| LAYER_B
-    LAYER_B -->|"Enforces SI, prunes, & reroots prompts"| LAYER_A
+    LAYER_B -->|"Enforces SI, detects dropped-constraint rupture, & reroots"| LAYER_A
 ```
 
 ### Layer A — Presuppositional / Orienting Horizon (Immutable)
-- **Contents**: Presuppositions **P1–P5**, Logos, Telos, locked project terminology, and explicit ontological foundations.
-- **Rule**: Empirical context *cannot* directly modify Layer A. Updates to presuppositions ($P_n \rightarrow P_{n+1}?$) are never automatic and require formal human-in-the-loop synthesis gates.
+- **Contents**: Presuppositions **P1–P5**, Logos, Telos, and the **Foundational Semantic Principle — Referential Constraint & Relational Dependency**:
+  $$w \neq R;\quad D_w \neq R;\quad \text{representation} \neq R;\quad D_w: \Omega_w \rightarrow \Omega'_w \subset \Omega_w$$
+  A word is a referential sign, not its referent. Every material word in a definition acts via **comparative pointing** toward the referent and **eliminative constraint** removing inadmissible interpretations. Because meaning is built through relational dependency, **the token is never the authority; the relational constraint configuration is**.
+- **Rule**: Empirical context *cannot* silently rewrite Layer A. Interaction with reality corrects articulation and domain realizations while preserving lineage (`current information != complete information`).
 
 ### Layer B — Mediating Logic / Glass (Discriminating Interface)
-- **Contents**: Glossary locks, Laws of Formal Logic (Identity, Non-Contradiction, Excluded Middle), Semantic Integrity monitors, inferential rules, entailment generators, causal decomposers, and anomaly detectors.
-- **Rule**: Operates as an impenetrable glass interface. When empirical data or model projections diverge from locked definitions, Layer B generates an **Inversion / Subversion Redirect Signal** rather than allowing definitions to drift.
+- **Contents**: Glossary locks (`{ term, lockedDef, comparativePointers, eliminativeConstraints }`), Laws of Formal Logic (Identity, Non-Contradiction, Excluded Middle — with `OPEN` strictly an epistemic state, never a third truth value), **MVE Domain Realization Contract** (`MVE.<VAR> -> REALIZES_AS -> DOMAIN.<VAR>`, *archetype before meter*, *role before currency*), Semantic Integrity monitors, and `Rationalization -> Logic -> Reason` (`Generate -> Constrain -> Select`).
+- **Rule**: Operates as an impenetrable glass interface. Progressive partial upward scaffolds (`Zone 2A`) hold when explicitly marked `OPEN` or partial, whereas if a claim retains a lexical token while dropping or demoting a required eliminative constraint—or asserts unmarked `B => A` partial-definition equivalence collapse—Layer B records a **candidate semantic identity rupture** (`subversion` / `obtuse` redirect) rather than allowing definitions to drift.
 
 ### Layer C — Empirical / Retrieval Domain (Dynamic Context)
-- **Contents**: Primary research papers, historical sources, datasets, simulation outputs, web retrieval, and experimental measurements.
+- **Contents**: Primary research papers, historical sources, datasets, `gs://sovereign-node-vault` / `gcp-vertex-search` (`discoveryengine.googleapis.com`) grounded datastores, simulation outputs, and experimental measurements.
 - **Rule**: Raw empirical context remains uninterpreted until passed through Layer B's semantic integrity and logic checks.
+
+### Epistemic Incompleteness & Lineage Preservation
+- **Standing Constraint (`current information != complete information`)**: Every locked definition represents the strongest current authoritative referential articulation under presently established constraints (`OPEN` or missing evidence is an epistemic state, never a third logical truth value).
+- **Lineage Without Back-Writing**: Lock status prevents silent semantic drift; it does not claim exhaustive or unrevisable knowledge of the referent. When new empirical or formal friction requires refinement, differentiation, merger, rejection, or re-articulation, updates must preserve historical lineage and **must never be silently back-written** as though the prior articulation never existed.
+- **Progressive Partial Scaffolds (`Zone 2A`) vs. Unmarked Collapse**: Partial upward definitions (superclass / `comparativePointers` only) are valid scaffolds when explicitly marked `OPEN` or partial, but claiming unmarked complete equivalence (`B => A`) while dropping or demoting required `eliminativeConstraints` constitutes a semantic identity rupture.
+
+### Reciprocal Semantic-Formal Constraint
+Definition and mathematics reciprocally constrain one another relative to the referent:
+$$\text{referent} \rightarrow \text{definition} \leftrightarrow \text{formal relation} \leftrightarrow \text{domain realization} \leftrightarrow \text{observed consequence}$$
+- The verbal definition constrains what a symbol, equation, operator, or decomposition is permitted to represent; a formalism that changes the referent fails semantic identity.
+- Formal relations expose dependencies, invariances, decompositions, boundary conditions, and contradictions that verbal definitions must preserve; a definition that cannot preserve a repeatedly demonstrated formal relation must be reopened rather than protected by wording alone.
+- Neither verbal phrasing nor formal elegance holds unilateral authority over the referent; interaction with reality remains the correction surface for both.
+
+### MVE Domain Realization Contract (`MVE.<VAR> -> REALIZES_AS -> DOMAIN.<VAR>`)
+Domain-specific variable definitions instantiate parent archetypes rather than competing with or redefining them:
+$$\text{MVE.}\langle\text{VARIABLE}\rangle \xrightarrow{\text{REALIZES\_AS}} \text{DOMAIN.}\langle\text{VARIABLE\_REALIZATION}\rangle$$
+- **Parent Class Grammar Authority**: `Jadon-Fox/mve-meaning` (`v2.0.1`).
+- **Active Domain Realization Authorities**: `Jadon-Fox/llmve-meaning` (`v3.0.0`, Transformer / `LLMVE` medium) and `Fractal-Deployment/hsve-meaning` (Hardware substrate / `HSVE` medium).
+- **Hard Realization Rules**: (1) *Archetype before meter* — never promote an observable proxy or meter into the parent MVE definition; (2) *Role before currency* — isomorphism across `LLMVE` and `HSVE` is functional role, not identical currency, unit, or mechanism; (3) *No silent reverse authority* — `llmve-meaning` and `hsve-meaning` cannot silently redefine `mve-meaning`; (4) *Semantic-word discipline* — every material word in a locked definition must either **Point** (`comparativePointers`) or **Constrain** (`eliminativeConstraints`).
 
 ---
 
@@ -133,6 +158,7 @@ The engine implements an abstract `EvidenceRetriever` interface with an explicit
 Current repository state:
 - TypeScript/Python engines distinguish fixture from live retrieval.
 - `engine/local-corpus-retriever.ts` provides a real local-corpus lexical retrieval path with SHA-256 source identity, exact line locators, compound-token handling, and no authority side effect.
+- `engine/vertex-search-retriever.ts` (`makeVertexSearchLiveFetch` / `VertexSearchEvidenceAdapter`) provides the Layer C Discovery Engine (`gcp-vertex-search` / `sovereign-prism-engine`) live retrieval adapter, extracting strictly verbatim `extractive_segments` / `extractive_answers` spans with canonical `gs://` / URI `primaryDoc`, structural `locator`, cryptographic/version `sourceDigest`, and a mandatory caller `deriveInterpretation` callback (rejecting summary-only, snippet-only, and tautological self-paraphrase hits).
 - `scripts/search_project_corpus.ts` exposes that path as a CLI over caller-selected roots.
 - Retrieval and interpretation remain separate: the raw corpus search returns source hits; adapting hits into `EmpiricalEvidence` requires an explicit interpretation function.
 - Issue #39 remains open until the TASK-0280 LoRA step-speed benchmark is run against the real project corpus and compared with direct grep/search.
@@ -179,6 +205,7 @@ Every node in the Twin-Lattice memory space is explicitly tagged:
 - `CONTRADICTION`
 - `UNRESOLVED_ANOMALY`
 - `PROVISIONAL_SYNTHESIS`
+- `OPEN` *(epistemic incompleteness state under `current information != complete information` when discriminating evidence is missing or pending; never a third logical truth value)*
 
 ---
 
@@ -215,7 +242,14 @@ $$\boxed{\text{Parametric Generation}} < \boxed{\text{Retrieval-Grounded Generat
       }
     }
   ],
-  "semantic_locks": [{"term": "Logos", "locked_def": "Antecedent ordering principle..."}],
+  "semantic_locks": [
+    {
+      "term": "Logos",
+      "locked_def": "Antecedent ordering principle...",
+      "comparative_pointers": ["antecedent ordering principle", "constraint", "intelligibility", "telic structure"],
+      "eliminative_constraints": ["antecedent ordering", "non-arbitrary constraint"]
+    }
+  ],
   "competing_branch_ids": ["M1_generating_constraint", "M2_independent_convergence", "M3_math_attractor"],
   "contradictions": ["Flat 2D Euclidean models fail to predict 11D clique density."],
   "unresolved_anomalies": ["11D cavities collapse leaving unexplained topological hysteresis."],

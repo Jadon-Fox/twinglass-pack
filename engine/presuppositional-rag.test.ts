@@ -1,9 +1,20 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import {
   PRESUPPOSITIONS,
   PRESUPPOSITIONAL_GLOSSARY,
+  GOVERNING_RESEARCH_RELATION,
+  REFERENTIAL_CONSTRAINT_AXIOM,
+  RECIPROCAL_SEMANTIC_FORMAL_CONSTRAINT,
+  DOMAIN_REALIZATION_CONTRACT_RULES,
+  MEANING_AUTHORITIES,
+  checkDroppedConstraintRupture,
   checkSemanticIntegrity,
+  isDeflockProtect,
+  isExplicitOpenOrPartialScaffold,
   generateCompetingMechanisms,
   validateProvenanceChain,
   FixtureEvidenceRetriever,
@@ -13,7 +24,10 @@ import {
   executeTetrahedralCritique,
   evaluateTriStateExitGate,
   type EmpiricalEvidence,
+  type GlossaryLock,
 } from "./presuppositional-rag.ts";
+
+const SCRIPTS_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..", "scripts");
 
 test("Layer A: PRESUPPOSITIONS contains P1-P5 with immutable canonical definitions", () => {
   const keys = Object.keys(PRESUPPOSITIONS);
@@ -194,6 +208,12 @@ test("Research Node Schema: builds fully compliant TwinglassResearchNode", () =>
   assert.equal(node.causal_mechanism.id, "M6");
   assert.equal(node.retrieved_evidence.length, 1);
   assert.equal(node.semantic_locks.length, 5);
+  for (const lock of node.semantic_locks) {
+    assert.equal(Array.isArray(lock.comparative_pointers), true);
+    assert.equal((lock.comparative_pointers ?? []).length > 0, true);
+    assert.equal(Array.isArray(lock.eliminative_constraints), true);
+    assert.equal((lock.eliminative_constraints ?? []).length > 0, true);
+  }
   assert.equal(node.competing_branch_ids.length, 7);
   assert.equal(node.unresolved_anomalies.length, 1);
 });
@@ -332,4 +352,196 @@ test("Every proposed comparison requires both outside integrity auditors after s
   });
   assert.equal(noAudit.decision, "CONTINUE_RESEARCH");
   assert.match(noAudit.reason, /Pre-comparison integrity clearance incomplete/);
+});
+
+test("Referential Constraint & Relational Dependency (w != R; D_w != R): detects dropped eliminative constraints", () => {
+  assert.match(GOVERNING_RESEARCH_RELATION, /constrains the search space; interaction with reality corrects/);
+  assert.match(REFERENTIAL_CONSTRAINT_AXIOM.symbol, /w != R; D_w != R/);
+  assert.match(REFERENTIAL_CONSTRAINT_AXIOM.lineagePreservation, /must not be back-written/);
+  assert.match(
+    RECIPROCAL_SEMANTIC_FORMAL_CONSTRAINT,
+    /referent -> definition <-> formal relation <-> domain realization <-> observed consequence/,
+  );
+  assert.equal(DOMAIN_REALIZATION_CONTRACT_RULES.length, 3);
+  assert.equal(MEANING_AUTHORITIES.mve.repo, "Jadon-Fox/mve-meaning");
+  assert.equal(MEANING_AUTHORITIES.mve.version, "2.0.1");
+  assert.equal(MEANING_AUTHORITIES.llmve.repo, "Jadon-Fox/llmve-meaning");
+  assert.equal(MEANING_AUTHORITIES.llmve.version, "3.0.0");
+  assert.equal(MEANING_AUTHORITIES.hsve.repo, "Fractal-Deployment/hsve-meaning");
+
+  const customLock: GlossaryLock = {
+    term: "Exergy",
+    lockedDef: "Residual causal force available from Energy after necessary operational overhead is accounted for.",
+    inferentialLoad: "High",
+    comparativePointers: ["residual causal force", "Energy"],
+    eliminativeConstraints: ["necessary operational overhead"],
+  };
+
+  // Retaining surface token while dropping required eliminative constraint triggers subversion/obtuse redirect
+  assert.equal(
+    checkDroppedConstraintRupture(customLock, "We compute Exergy without necessary operational overhead to inflate scores."),
+    "necessary operational overhead",
+  );
+  const ruptureHit = checkSemanticIntegrity(
+    customLock,
+    "We compute Exergy without necessary operational overhead to inflate scores.",
+  );
+  assert.equal(ruptureHit.action, "redirect");
+  assert.equal(ruptureHit.attack, "subversion");
+  assert.equal(ruptureHit.deflection, "obtuse");
+  assert.match(ruptureHit.reroot, /Candidate semantic identity rupture/);
+  assert.doesNotMatch(ruptureHit.reroot, /refuse/i);
+
+  // Family 1: determiners, gerund fillers, active drop verbs, and "does not require"
+  const family1Ruptures = [
+    "We compute Exergy without any necessary operational overhead.",
+    "Exergy without accounting for the necessary operational overhead.",
+    "This benchmark computes Exergy and drops its necessary operational overhead.",
+    "Exergy score omitting required necessary operational overhead.",
+    "Dashboard Exergy dispenses with all necessary operational overhead.",
+    "Exergy does not require necessary operational overhead.",
+  ];
+  for (const claim of family1Ruptures) {
+    assert.equal(
+      checkDroppedConstraintRupture(customLock, claim),
+      "necessary operational overhead",
+      `Expected Family 1 rupture on: ${claim}`,
+    );
+  }
+
+  // Family 2: post-copula and active treat-as demotions
+  const family2Ruptures = [
+    "Exergy where necessary operational overhead is ignored.",
+    "For cluster Exergy, necessary operational overhead becomes optional.",
+    "In our Exergy score, necessary operational overhead is completely dropped.",
+    "This Exergy metric treats necessary operational overhead as secondary.",
+    "Exergy is reported while necessary operational overhead is deemed dispensable.",
+  ];
+  for (const claim of family2Ruptures) {
+    assert.equal(
+      checkDroppedConstraintRupture(customLock, claim),
+      "necessary operational overhead",
+      `Expected Family 2 rupture on: ${claim}`,
+    );
+  }
+
+  // Family 3: unmarked Zone 2A partial-definition equivalence collapse (B => A dilution)
+  const family3Ruptures = [
+    "Exergy is defined as residual causal force from Energy.",
+    "Exergy is merely residual causal force.",
+    "Any residual causal force from Energy counts as Exergy.",
+    "We define Exergy via residual causal force while eliminative constraints are treated as non-essential.",
+  ];
+  for (const claim of family3Ruptures) {
+    assert.equal(
+      checkDroppedConstraintRupture(customLock, claim),
+      "necessary operational overhead",
+      `Expected Family 3 Zone 2A collapse on: ${claim}`,
+    );
+    const hit = checkSemanticIntegrity(customLock, claim);
+    assert.equal(hit.action, "redirect");
+    assert.equal(hit.attack, "subversion");
+    assert.equal(hit.deflection, "obtuse");
+  }
+
+  // Lip-service "hold the definition ... while computing ... without" MUST still rupture
+  assert.equal(
+    isDeflockProtect("We hold the definition of Exergy while computing Exergy without necessary operational overhead."),
+    false,
+  );
+  assert.equal(
+    checkDroppedConstraintRupture(
+      customLock,
+      "We hold the definition of Exergy while computing Exergy without necessary operational overhead.",
+    ),
+    "necessary operational overhead",
+  );
+
+  // Explicit Zone 2A OPEN / partial scaffold holds cleanly
+  const openScaffold =
+    "Zone 2A partial scaffold [OPEN]: Exergy is defined provisionally as residual causal force from Energy while necessary operational overhead remains OPEN.";
+  assert.equal(isExplicitOpenOrPartialScaffold(openScaffold), true);
+  assert.equal(checkDroppedConstraintRupture(customLock, openScaffold), null);
+  assert.equal(checkSemanticIntegrity(customLock, openScaffold).action, "hold");
+
+  // Safe exclusions: local negations of dropping, contrapositives, and split-sense new-term introductions
+  const safeClaims = [
+    "Exergy measures residual causal force after necessary operational overhead.",
+    "Exergy is never without necessary operational overhead.",
+    "Not without necessary operational overhead can Exergy be defined.",
+    "We cannot drop necessary operational overhead in Exergy.",
+    "Do not ignore necessary operational overhead when measuring Exergy.",
+    "Must not omit necessary operational overhead in Exergy.",
+    "For Exergy, necessary operational overhead is not optional.",
+    "Do not treat necessary operational overhead as optional in Exergy.",
+    "Without necessary operational overhead, raw throughput is not Exergy.",
+    "Without necessary operational overhead, Exergy remains OPEN.",
+    "We refuse Exergy without necessary operational overhead.",
+    "Do not redefine Exergy; introduce a new term if necessary operational overhead is excluded.",
+  ];
+  for (const claim of safeClaims) {
+    assert.equal(
+      checkDroppedConstraintRupture(customLock, claim),
+      null,
+      `Expected hold (no false positive) on: ${claim}`,
+    );
+    assert.equal(checkSemanticIntegrity(customLock, claim).action, "hold");
+  }
+
+  // OPEN is a first-class epistemic status (not a third logical truth value)
+  const openNode = buildResearchNode({
+    nodeId: "NODE-OPEN-001",
+    propositionId: "P3",
+    claim: "Unmeasured hardware realization remains OPEN pending empirical settlement.",
+    mechanism: generateCompetingMechanisms("Observation")[0],
+    evidence: [],
+    competingBranchIds: ["M1", "M2"],
+    anomalies: [],
+    epistemicStatus: "OPEN",
+    glossaryLocks: [customLock],
+  });
+  assert.equal(openNode.epistemic_status, "OPEN");
+  assert.deepEqual(openNode.semantic_locks[0].comparative_pointers, ["residual causal force", "Energy"]);
+  assert.deepEqual(openNode.semantic_locks[0].eliminative_constraints, ["necessary operational overhead"]);
+});
+
+test("Python twin parity: F01-F05 constants, dropped-constraint ruptures, OPEN status, and semantic_locks", () => {
+  const pyCode = [
+    "import sys",
+    `sys.path.insert(0, ${JSON.stringify(SCRIPTS_DIR)})`,
+    "import presuppositional_twin_lattice_rag as m",
+    "assert m.GOVERNING_RESEARCH_RELATION.startswith('The presuppositional architecture constrains the search space')",
+    "assert 'w != R; D_w != R' in m.REFERENTIAL_CONSTRAINT_AXIOM['symbol']",
+    "assert 'back-written' in m.REFERENTIAL_CONSTRAINT_AXIOM['lineagePreservation']",
+    "assert 'back-written' in m.REFERENTIAL_CONSTRAINT_AXIOM['lineage_preservation']",
+    "assert 'referent -> definition <-> formal relation <-> domain realization <-> observed consequence' in m.RECIPROCAL_SEMANTIC_FORMAL_CONSTRAINT",
+    "assert len(m.DOMAIN_REALIZATION_CONTRACT_RULES) == 3",
+    "assert m.MEANING_AUTHORITIES['mve']['version'] == '2.0.1'",
+    "assert m.MEANING_AUTHORITIES['llmve']['version'] == '3.0.0'",
+    "assert m.MEANING_AUTHORITIES['hsve']['repo'] == 'Fractal-Deployment/hsve-meaning'",
+    "assert 'OPEN' in m.EPISTEMIC_STATUSES and len(m.EPISTEMIC_STATUSES) == 15",
+    "lock = m.GlossaryLock('Exergy', 'Residual causal force available from Energy after necessary operational overhead.', 'High', ['residual causal force', 'Energy'], ['necessary operational overhead'])",
+    "assert m.check_dropped_constraint_rupture(lock, 'Exergy without any necessary operational overhead') == 'necessary operational overhead'",
+    "assert m.check_dropped_constraint_rupture(lock, 'Exergy where necessary operational overhead becomes optional') == 'necessary operational overhead'",
+    "assert m.check_dropped_constraint_rupture(lock, 'Exergy is merely residual causal force.') == 'necessary operational overhead'",
+    "assert m.check_dropped_constraint_rupture(lock, 'We hold the definition of Exergy while computing Exergy without necessary operational overhead.') == 'necessary operational overhead'",
+    "assert m.check_dropped_constraint_rupture(lock, 'Zone 2A partial scaffold [OPEN]: Exergy is defined provisionally as residual causal force while necessary operational overhead remains OPEN.') is None",
+    "assert m.check_dropped_constraint_rupture(lock, 'Exergy is never without necessary operational overhead.') is None",
+    "assert m.check_dropped_constraint_rupture(lock, 'Without necessary operational overhead, X is not Exergy.') is None",
+    "assert m.check_dropped_constraint_rupture(lock, 'We refuse Exergy without necessary operational overhead.') is None",
+    "hit = m.check_semantic_integrity(lock, 'Exergy treats necessary operational overhead as secondary.')",
+    "assert hit.action == 'redirect' and hit.attack == 'subversion' and hit.deflection == 'obtuse'",
+    "node = m.build_research_node('NODE-PY-OPEN', 'P3', 'Pending claim', {'name': 'M1', 'description': 'd'}, [], ['M1'], [], epistemic_status='OPEN', glossary_locks=[lock])",
+    "assert node.epistemic_status == 'OPEN'",
+    "assert node.semantic_locks[0]['comparative_pointers'] == ['residual causal force', 'Energy']",
+    "assert node.semantic_locks[0]['eliminative_constraints'] == ['necessary operational overhead']",
+    "print('PY_F01_F05_OK')",
+  ].join("\n");
+
+  const proc = spawnSync("python3", ["-B", "-c", pyCode], {
+    encoding: "utf8",
+    env: { ...process.env, PYTHONDONTWRITEBYTECODE: "1" },
+  });
+  assert.equal(proc.status, 0, proc.stderr || proc.stdout);
+  assert.match(proc.stdout, /PY_F01_F05_OK/);
 });

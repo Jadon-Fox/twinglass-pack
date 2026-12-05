@@ -11,14 +11,18 @@ metadata:
   short-description: "Lock a term, then judge the text"
 ---
 # lcd-glossary-integrity
-**One job:** lock terms, then judge. Formal laws first. Informal labels last.
+**One job:** lock terms under referential constraint (`w != R; D_w != R`), then judge. Formal laws first. Informal labels last.
+## Referential & Realization Ground
+- **Referent priority (`w != R; D_w != R`):** Token != referent; definition != referent. Every material word in a locked definition either **points** (comparative pointer) or **constrains** ($D_w: \Omega_w \to \Omega'_w \subset \Omega_w$).
+- **Relational dependency:** Keeping the surface token while dropping a required eliminative constraint is a **semantic identity rupture** (`subversion` / `obtuse`), not a valid specialization.
+- **Domain realization (`MVE.<VAR> -> REALIZES_AS -> DOMAIN.<VAR>`):** Archetype before meter; role before currency (`Isomorphism is role, not currency`) across `Jadon-Fox/mve-meaning` (`v2.0.1`), `Jadon-Fox/llmve-meaning` (`v3.0.0`), and `Fractal-Deployment/hsve-meaning`. Missing evidence stays `OPEN` (epistemic state, not a third truth value).
 ## Procedure
-1. Lock `{ term, def }`. Same name, same referent.
-2. Tier 1 — identity. usedAs <= lockedDef is specialization (hold). Empty meet of two senses under the same name is obtuse. Kill if load-bearing.
+1. Lock `{ term, def, comparativePointers?, eliminativeConstraints? }`. Same name, same referent.
+2. Tier 1 — identity. `usedAs <= lockedDef` preserving eliminative constraints is specialization (hold); explicitly marked `OPEN` / partial upward scaffolds (`Zone 2A`) hold provisionally. Dropped eliminative constraint, unmarked `B => A` partial-definition equivalence collapse, or empty meet of two senses under the same name is obtuse (`subversion` / `obtuse` redirect). Kill/redirect if load-bearing.
 3. Tier 2 — LCD. Two quantities are comparable iff a join exists (same unit, named baseline). No join -> incomparable. Treating them as comparable is the kill.
 4. Optional FCA: objects = sources, attributes = locked terms, I = used-as-lock (not mention). False I is a silent rename.
 ## Do not
-- Redefine LLMVE meters (`llmve-meaning`).
+- Redefine MVE or LLMVE/HSVE meaning authorities (`Jadon-Fox/mve-meaning` `v2.0.1`, `Jadon-Fox/llmve-meaning` `v3.0.0`, `Fractal-Deployment/hsve-meaning`).
 - Scout, fork, or battle (`twinglass-lattice` / `twinglass-twin`).
 - Invent cosine scores. You do not have embeddings.
 - Watch more than two objects. Dual cap = this skill (terms) + `lcd-lens` (functions). A third watch object is **overload refuse**.

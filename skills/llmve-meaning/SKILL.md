@@ -19,8 +19,11 @@ metadata:
 - Rank values (that is `reason-telos-lookup`).
 - Put collected math onto Mythos/friction (`llmve-translate`). That is not meaning and not LCD.
 - Paste a second copy of the equation into this skill.
-Path capacity is Find → Maintain (pathing structure) → Let-fail. Maintain is not hold a token. It is not greedy/top-p. Operable knobs are not Price’s Law. Methodology ≠ measurement. . Meaning SSOT: Fractal-Deployment/llmve-meaning `PATH_CHAIN_FIND_MAINTAIN_LETFAIL.md`.
+Path capacity is Find → Maintain (pathing structure) → Let-fail. Maintain is not hold a token. It is not greedy/top-p. Operable knobs are not Price’s Law. Methodology ≠ measurement. Meaning SSOT: `Jadon-Fox/llmve-meaning` `PATH_CHAIN_FIND_MAINTAIN_LETFAIL.md`.
 Grok.com: Atlas. CLI: this folder only. No alias folder.
 
-## Pointer hygiene
-Live SSOT is `Fractal-Deployment/llmve-meaning` `VERSION` on GitHub. Google Drive instruction-set copies are **past**. Do not paste Drive into this pack. Do not restate the variables here.
+## Pointer hygiene & MVE Domain Realization Contract
+- **Parent archetypal class grammar:** `Jadon-Fox/mve-meaning` (`VERSION` on GitHub, `v2.0.1`, `DOMAIN_REALIZATION_CONTRACT.md`).
+- **Active domain realizations (`MVE.<VAR> -> REALIZES_AS -> DOMAIN.<VAR>`):** `Jadon-Fox/llmve-meaning` (`VERSION` on GitHub, `v3.0.0`) for Transformer/LLMVE variable realizations, and `Fractal-Deployment/hsve-meaning` for Hardware Substrate/HSVE realizations (*archetype before meter*, *role before currency*, no silent reverse authority).
+- Google Drive instruction-set copies are **past**. Do not paste Drive into this pack. Do not restate the variables here.
+

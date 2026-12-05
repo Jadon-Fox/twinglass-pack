@@ -10,4 +10,4 @@ Spawn lock unchanged: `assertLegalSpawnNote` (`improperEvidence` AND `otherTrack
 `cannotFollow` alone is not a spawn.
 Prefab: `.grok/workflows/twinglass.rhai`.
 Width: engine `SENS_CAP` 10 stays. CLI ACTIVE typical ≤25, hard STOP 30. Start from research priorities. Sleeping pads are not active.
-Do not ingest Google Drive LLMVE copies. Live meaning: `Fractal-Deployment/llmve-meaning` VERSION.
+Do not ingest Google Drive LLMVE copies. Live meaning: `Jadon-Fox/llmve-meaning` VERSION (`v3.0.0`, parent `Jadon-Fox/mve-meaning` `v2.0.1`).

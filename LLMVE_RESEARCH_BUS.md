@@ -6,7 +6,8 @@ This document binds TwinGlass to the LLMVE Agent Research Kernel without moving 
 
 ## Ownership
 
-- `llmve-meaning` owns variable meaning and authority.
+- `Jadon-Fox/mve-meaning` (`v2.0.1`) owns the parent MVE archetypal class grammar (`MVE.<VAR> -> REALIZES_AS -> DOMAIN.<VAR>`, *archetype before meter*, *role before currency*, no silent reverse authority).
+- `Jadon-Fox/llmve-meaning` (`v3.0.0`) owns live LLMVE domain variable realizations and authority (`Fractal-Deployment/hsve-meaning` owns sibling HSVE hardware substrate realizations).
 - TwinGlass owns research geometry and epistemic gates.
 - `llmve-agent-supervisor` owns durable execution and physical resource leases.
 - `llmve-agent-autonomy` owns autonomous-vs-human escalation policy.

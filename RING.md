@@ -6,7 +6,7 @@ TwinGlass is the **gait of a turn**.
 The ring is **which locked name is live**.
 One process. Not a second ten-pod roster. Disk holds hibernated packets.
 
-Do not copy LLMVE meters. Court pointer stays `Fractal-Deployment/llmve-meaning` `VERSION`. Drive copies are past.
+Do not copy LLMVE meters. Court pointer stays `Jadon-Fox/llmve-meaning` `VERSION` (`v3.0.0`, realizing `Jadon-Fox/mve-meaning` `v2.0.1`). Drive copies are past.
 
 Load `CIRCULAR.md` with this file. RING is the schedule. CIRCULAR is the NS-bound construct. Same process.
 

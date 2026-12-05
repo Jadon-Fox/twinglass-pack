@@ -12,19 +12,21 @@ metadata:
 # presuppositional-rag
 
 **Core Invariant:**
-$$\boxed{\text{Ontology generates the search space; reality determines what survives.}}$$
+$$\boxed{\text{The presuppositional architecture constrains the search space; interaction with reality corrects its articulation and realizations.}}$$
+
+**Semantic & Realization Ground:** `w != R; D_w != R` ($D_w: \Omega_w \to \Omega'_w \subset \Omega_w$ — comparative pointers + eliminative constraints; `OPEN` is an epistemic state under `current information != complete information` with lineage preserved and no silent back-writing; **Reciprocal Semantic-Formal Constraint** `referent -> definition <-> formal relation <-> domain realization <-> observed consequence`; `MVE.<VAR> -> REALIZES_AS -> DOMAIN.<VAR>` across `Jadon-Fox/mve-meaning` `v2.0.1`, `Jadon-Fox/llmve-meaning` `v3.0.0`, and `Fractal-Deployment/hsve-meaning`).
 
 Load `../../PRESUPPOSITIONAL_RAG.md`, `../logic-ration-reason`, `../lcd-glossary-integrity`.
 
 ## Occupants & Roles
 | Occupant | Role | Job |
 |---|---|---|
-| **Axis Agent** | Layer A Guardian | Derives logical entailments ($E$) from P1–P5 without empirical noise. |
+| **Axis Agent** | Layer A Guardian | Derives logical entailments ($E$) from P1–P5 + Referential Constraint (`w != R`) without empirical noise. |
 | **Question Generator** | Problem Formulator | Formulates discriminating research questions ($Q$) on reality gaps. |
 | **Mechanism Brancher** | Causal Expander | Generates 7 competing causal explanations ($M_{1..7}$); bans dialectic. |
 | **Retrieval Planner** | Active RAG Strategist | Plans evidence-gathering queries for the live research route. |
 | **Primary Retriever** | Provenance Enforcer | Fetches Layer C primary sources; enforces 4-stage provenance chain. |
-| **Semantic Integrity Auditor** | Outside Meaning Gate | Watches referents, definitions, scope, and inference across pads; does not research the answer. |
+| **Semantic Integrity Auditor** | Outside Meaning Gate | Watches referents, definitions, scope, dropped-constraint semantic identity ruptures (`w != R`), and inference across pads; does not research the answer. |
 | **Data Integrity / LCD Auditor** | Outside Evidence Gate | Watches source identity, provenance, measurement context, duplication, and data/interpretation separation. |
 | **Tetrahedral Critic** | Mandatory Pre-Comparison Self-Critique | Every participating agent independently decomposes its own pad into Bare Data, Lit Frame, Bias Audit, and Current Causal Trajectory before any cross-pad comparison. Debate vs synthesis is determined afterward. |
 | **Anomaly Agent** | Residue Handler | Isolates unexplained evidence and formulates legitimate new research vectors. |
