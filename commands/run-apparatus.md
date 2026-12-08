@@ -15,16 +15,16 @@ Spec: `APPARATUS.md` `ASYNC_TIMING.md` `engine/RAM_PAD.md`
 - After isolated endpoints: `collate-hourglass` as **debate or synthesis**
 - Exclusive leftover only: `steelman-truth-tournament`
 **Do not load `twinglass-twin`.** Do not load morph-shared / deep-think / deep-research. Do not copy `mojo-cuda` into skills. Do not mint a dump meter. Do not hunt `~/.grok/sessions`.
-Path: **Find → Maintain (pathing structure) → Let-fail.** Not hold a token. Not Price’s Law as master.
-## Two lattices (do not mash)
-**Main lattice** — many **legs**, many models, async.
-1. Walk your leg. LRR. Self-coherent. Open pad = hard notes.
+Path (`FML` evaluative frame, `LLMVE 3.0.0`): **Find → Maintain (pathing structure) → Let-fail.** Not hold a token. Not Price’s Law as master. (`P_L` is Productive Hierarchy, never `"path capacity"`.)
+## Two lattices & Four Geometries (do not mash)
+**Main Spectral lattice** — many **legs**, many models, async.
+1. Walk your leg. LRR (`P1–P6`). Self-coherent. Open pad = hard notes.
 2. Data you **cannot follow** without cluttering: write `cannotFollow` `functionSet` `necessary_because`. **Keep walking.**
 3. Those notes **spawn clones onto new legs** only with **improper-track evidence** AND **other-track evidence** (quoted; not a live-lane synonym; not an assigned antithesis). `spawnLegsBurst` / `diverge()` refuse otherwise. Parent does not backtrack. Five legal notes → five **research** agents, not five diamonds. `SENS` +N; stop > 10 (CLI ~8). Same conclusion / synthesis stays legal.
 4. Walking legs are parallel (H0). Isolation in the prompt = no sibling pad/URL list.
-**3D diamond** — **one** agent’s **internal critique**, not a spawn.
-6. Diamond done → this leg `awaiting-meet`; others resume walking.
-7. **Wait** until ≥1 other diamond-complete leg exists. Then **debate** (diverged) or **synthesis** (complementary). Never battle. Never antithesis.
+**6-Vertex Octahedron (`enterCritiqueDiamond`)** — **one** agent’s **internal critique** (4 equator paths, distinct from the **4-vertex `T1–T4` 3D Tetrahedron** mandatory pre-comparison self-critique, the **2-Agent Action Diamond**, and the **Alexandrov Causal Diamond** $I(p,q)$), not a spawn.
+6. Octahedron done → this leg `awaiting-meet`; others resume walking.
+7. **Wait** until ≥1 other endpoint-complete leg exists. Run per-agent `T1–T4` Tetrahedral Self-Critique + `SI ∧ LCD` clearance, then **debate** (diverged) or **synthesis** (complementary) via `collate-hourglass`. Never battle. Never antithesis.
 8. One comes out (synthesis or correction). It may diamond **again**, then keep researching (more hard notes → more legs).
 Meet is a join of **2+** `awaiting-meet`, not “all five finished.”
 ## Pads

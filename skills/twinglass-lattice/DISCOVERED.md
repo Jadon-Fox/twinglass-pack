@@ -1,37 +1,16 @@
 # Discovered — load before any pack skill
-Do not re-derive these from the word “LCD” or from “more layers.”
+Mirror of root `../../DISCOVERED.md` (`LLMVE 3.0.0` & `P1–P6` aligned). Do not re-derive these from the word “LCD” or from “more layers.”
 | Lock | Referent |
 |---|---|
 | Data | Closed collection (completed function). |
 | Information | In-flight map: pool A --[f]--> pool B. Not two studies. If no \(f\), **ask**. |
-| LCD monitor | SI-shaped: **look elsewhere / let fail**. Blind to study quality. Does not convert. |
-| `llmve-translate` | Conversion onto an LLMVE pathway. Not LCD. |
-| LRR | Research / thinking agent. Forward crawl to first diverge. Not inverse CoT. |
-| SI | Load-bearing words. Monitor with LCD only. |
-| \(P_L\) | Hold, find, **let fail**. Not select. Not greedy/top-p. Never erank. |
-| Hold | Grip now. Opposite: drop. |
-| Maintain | Layer-to-layer operational sets so leftover tokens enter on **merit**. Methodology, not measurement. |
-| Depth | More let-fail surface on **structure** (incl. preference matrix). Not extra tests of reality. Logos only if a pretraining regime encoded it. |
-| Morality | Acquired: observation, acting out, mirroring. Preference matrix in \(W\) is that function. Not consciousness. |
-| Parallel clones | No sibling pad. Desktop CLI **H0**: hibernate is scheduler. **Attack board:** spawn-time “no list” is not enough — `~/.grok/sessions/*/chat_history.jsonl` was readable by the sibling (`SIBLING_READ_BOARD.md`). Isolation-under-attack = fail until ACL/ops. |
-Paces: `PACES_BOARD.md`. Condition P: `CONDITION_P.md`.
-## Per skill
-| Skill | Update |
-|---|---|
-| `lcd-glossary-integrity` | Words only. Morality-as-acquired is a locked referent if used. |
-| `lcd-lens` | Look. In-flight → ask. Monitor → look elsewhere. Blind to quality. |
-| `llmve-translate` | Convert after look. Not a monitor. |
-| `llmve-meaning` | \(P_L\) hold/let-fail. Maintain ≠ \(P_L\). Methodology ≠ measurement. |
-| `llmve-factor-compute` | Dumps are data. Active calc is information. Don’t unlike-units an open map. |
-| `honest-prompt-rewrite` | Apply LRR. Don’t own laws. Fluency ≠ warrant. |
-| `twinglass-lattice` | Isolated clones. No pad leak. Spawn on improper-track evidence + other-track evidence. Exclusive fight is optional, not the goal. Same conclusion / synthesis allowed. Experiment path: `commands/clone-experiment.md`. |
-| `twinglass-twin` | Same isolation. Known gutter only. |
-| `collate-hourglass` | After isolation + monitor. Not a walker. |
-| `steelman-truth-tournament` | Exclusive accounts only. Not conversion. |
-| `reason-telos-lookup` | Value ranking. Preference matrix is morality-as-acquired; this skill ranks sacrifice, it does not mint \(P_L\). |
-| `transformer-stage-atlas` | Stages are structure. Not reality tests. |
-| `twinglass-dispatch` | Hard note → CLI workflow.agent() brief. Persona, priors, vector, isolated charge. New context. Not transcript fork. |
-| `twinglass-tracker` | SI ledger. Gather, do not reset. Stagger meet until axes named. Complementary planes = protocol synthesis. |
-
-| Workflow host | Spawn is a CLI notification. SI is a ledger. Meet staggers. Collapse writes a prompt. |
-| Drive | Past. Not meaning SSOT. |
+| LCD monitor | `cl(collection) ∩ cl(demand)`; empty meet → **look elsewhere / let fail**. Blind to study quality. Does not convert. |
+| `llmve-translate` | Conversion onto an `LLMVE 3.0.0` pathway under `S38` (`isomorphism ≠ identity`). Not LCD. |
+| LRR | Research / thinking agent (`Rationalization → Logic → Reason` under `P1–P6`). Forward crawl to first diverge. Not inverse CoT. |
+| SI | Load-bearing words under Bipolar `P6` Galois closure. Monitor with LCD only (`overload refuse` on 3rd object). |
+| \(P_L\) | **Productive Hierarchy** (`LLMVE 3.0.0`): ordered distribution of actual productive causal contribution over the bounded relevant population. **NOT** `"path capacity"`, **NOT** `T_tail * F`, **NEVER** erank. |
+| `FML` | **Find → Maintain → Let-fail**: evaluative frame asked across every named leg. Not a product factor and not `P_L`. |
+| Maintain | Preserve productive relational/pathing structure while productive (`LLMVE 3.0.0`), never "hold a favored token." |
+| `C_d` vs `τ` | `C_d` = parameter inflation (`S13`); KV/context competition belongs in `τ` (`S79`). |
+| Four Geometries | **6-vertex Octahedron** (single-leg 4-equator check) ≠ **4-vertex `T1–T4` 3D Tetrahedron** (mandatory pre-comparison self-critique) ≠ **2-Agent Action Diamond** ≠ **Alexandrov Causal Diamond** $I(p,q)=J^+(p)\cap J^-(q)$. |
+| Parallel clones | No sibling pad (`context_source=new`). Paces: `../../PACES_BOARD.md`. Condition P: `../../CONDITION_P.md`. |

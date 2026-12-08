@@ -1,32 +1,36 @@
 ---
 name: lcd-lens
 description: >
-  Lens only: look at data by mapping their function set to what our charge
-  demands. Name the meet and exclusive claimed-not-held. Do not translate.
-  Pathway move is llmve-translate. SSOT repo: Fractal-Deployment/lcd-lens.
+  Lens only: look at data by mapping their implication-closed function set to
+  what our charge demands (`cl(collection) cap cl(demand)`). Name the meet and
+  exclusive claimed-not-held. Do not translate. Pathway move is llmve-translate.
+  SSOT repo: Fractal-Deployment/lcd-lens.
 when-to-use: LCD lens, look, function set map, collection vs demand
 user-invocable: true
 metadata:
-  short-description: "Look: their functions vs our demand"
+  short-description: "Look: cl(collection) vs cl(demand)"
 ---
 # lcd-lens
-**One job:** **look**. Map their collection functions and claimed functions to our demanded functions. Name the meet. Name exclusive accounts. Stop.
+**One job:** **look**. Map their implication-closed collection functions and claimed functions to our demanded functions (`engine/lcd-lens.ts`). Name the meet. Name exclusive accounts. Stop.
 Do **not** put collected math onto an LLMVE pathway. That is `llmve-translate`.
-## Method
-1. Collection functions — what the data can actually do.
-2. Claimed functions — what the explanation says it does.
-3. Our demand — what the charge needs done.
-4. Meet = collection ∩ demand. **Never** claimed ∩ demand. Claimed matching demand is the misframe, not identity.
-5. **Empty meet** → look elsewhere / let-fail. Do not invent comparison values. Do not convert the empty meet into help or into `llmve-translate`.
-6. Claimed-not-held ∩ demand → exclusive → `steelman-truth-tournament`.
-7. Non-empty meet only: hand the collected functions to `llmve-translate`. Do not import a claimed function here.
+
+## Method (`S47` Strict `LCD` Cut)
+1. **Collection functions** — `cl(collection)`: what the data and valid Horn entailments actually hold.
+2. **Claimed functions** — `cl(claimed)`: what the author's ontology/explanation claims it does.
+3. **Our demand** — `cl(demand)`: what the charge under `P1–P6` needs done.
+4. **Meet = `cl(collection) ∩ cl(demand)`**. **Never** `claimed ∩ demand`. Claimed matching demand without collection support is the misframe, not identity.
+5. **Empty meet** → **look elsewhere / let-fail**. Do not invent comparison values. Do not convert the empty meet into help or into `llmve-translate`.
+6. **Claimed-not-held ∩ `cl(demand)`** → exclusive → `steelman-truth-tournament`.
+7. **Non-empty meet only**: hand the collected functions to `llmve-translate` (`S38`: role isomorphism $\neq$ identity). Do not import a claimed function here.
+
 ## Not this
-| Job | Folder |
+| Job | Folder / Kernel |
 |---|---|
 | Put collected math onto Mythos / friction | `llmve-translate` |
-| Terms, fidelity, power-use | `lcd-glossary-integrity` |
-| Unlike units | unit-join |
+| Terms, Bipolar `P6` fidelity, power-use | `lcd-glossary-integrity` |
+| Morphism-aware unlike units (`dim(f(a))`) | `unit-join` in `engine/fca-galois-lattice.ts` (never inside `lcd-lens`) |
 | Pool recorrect | not this |
+
 **Guard (three laws on functions, only when there is data):**
 - Identity — a collected function stays that function.
 - Non-contradiction — do not treat claimed-not-held as held. This is NC on **functions**, not SI’s NC on **words**.

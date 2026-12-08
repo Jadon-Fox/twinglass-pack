@@ -151,3 +151,70 @@ test("unresolved meet emits a discriminating physical experiment request", () =>
   assert.equal(out.outcome, "UNRESOLVED");
   assert.equal(out.discriminator.resources.gpuCount, 1);
 });
+
+test("TOMBSTONE retraction preserves custody, filters active list, and blocks retracted contributions from meets", () => {
+  const bus = new ResearchBus();
+  const a = bus.admit(contribution("A", "cursor"), "meaning@abc", clear);
+  const b = bus.admit(contribution("B", "claude"), "meaning@abc", clear);
+  const a2 = bus.admit(contribution("A2", "cursor"), "meaning@abc", clear);
+
+  const tomb = bus.retract("A", {
+    retractedBy: "cursor",
+    reason: "superseded by corrected non-template extraction A2",
+    replacementContributionId: "A2",
+  });
+  assert.equal(tomb.contributionId, "A");
+  assert.equal(tomb.replacementContributionId, "A2");
+  assert.equal(bus.isTombstoned("A"), true);
+  assert.equal(bus.get("A"), undefined);
+  assert.equal(bus.getCustody("A")?.tombstoned, true);
+  assert.deepEqual(
+    bus.list().map((x) => x.contributionId),
+    ["B", "A2"],
+  );
+  assert.deepEqual(
+    bus.list({ includeTombstoned: true }).map((x) => x.contributionId),
+    ["A", "B", "A2"],
+  );
+
+  // Duplicate or empty-reason retraction fails closed
+  assert.throws(
+    () => bus.retract("A", { retractedBy: "cursor", reason: "again" }),
+    /already tombstoned/,
+  );
+  assert.throws(
+    () => bus.retract("B", { retractedBy: "", reason: "" }),
+    /non-empty retractedBy and reason/,
+  );
+
+  // Meet cannot include a tombstoned contribution
+  assert.throws(
+    () =>
+      buildMeetPacket({
+        meetId: "MEET-TOMB",
+        contributions: [a, b],
+        relationship: "COMPLEMENTARY",
+        critiques: [
+          { contributionId: "A", passed: true, artifactPtr: "crit/A.json" },
+          { contributionId: "B", passed: true, artifactPtr: "crit/B.json" },
+        ],
+        integrity: clear,
+        bus,
+      }),
+    /tombstoned contribution/,
+  );
+
+  // Replacement contribution A2 + B clears cleanly
+  const cleanMeet = buildMeetPacket({
+    meetId: "MEET-REPLACED",
+    contributions: [a2, b],
+    relationship: "COMPLEMENTARY",
+    critiques: [
+      { contributionId: "A2", passed: true, artifactPtr: "crit/A2.json" },
+      { contributionId: "B", passed: true, artifactPtr: "crit/B.json" },
+    ],
+    integrity: clear,
+    bus,
+  });
+  assert.deepEqual(cleanMeet.contributionIds, ["A2", "B"]);
+});

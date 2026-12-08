@@ -26,5 +26,5 @@ antithesis / battle / majority → refuse (that is twin gutter)
 ```
 Seeing sibling pads **before** endpoint is not a parallel-reasoning pattern. It is MAD/interactive PR. We already measured that FS logs can leak; bypass, don’t call it the gait.
 ## Do not import
-ToT “best child wins.” SC vote. Debate-as-accuracy. Those papers collected **task scores**, not path capacity.
+ToT “best child wins.” SC vote. Debate-as-accuracy. Those papers collected **task scores**, not Productive Hierarchy (`P_L`) or `FML` trajectory maintenance.
 HOLD. No dump meter.

@@ -1,8 +1,18 @@
-/** 3D diamond = octahedron. Four equatorial paths, then a mark. Not a 2D rhombus. */
+/**
+ * 6-vertex Octahedron single-leg equator check (`north`/`south` poles + 4 equatorial paths).
+ *
+ * Disambiguation:
+ * - Octahedron (`diamond3d.ts`): 6-vertex single-leg internal equator check (`define`, `redefine`, `explore`, `adapt`).
+ * - 3D Tetrahedron (`presuppositional-rag.ts`): 4-vertex `T1–T4` mandatory pre-comparison per-agent self-critique.
+ * - 2-Agent Action Diamond (`DiamondCoordinator` / `RESEARCH_GEOMETRIES.md`): two-agent split-and-return research action space.
+ * - Alexandrov Causal Diamond (`causal-diamond-poset.ts`): directed order interval `I(p, q) = J+(p) cap J-(q)`.
+ */
+
 export type EquatorId = "define" | "redefine" | "explore" | "adapt";
 export type PoleId = "north" | "south";
 export type DiamondVertex = EquatorId | PoleId;
 export type MarkKind = "integrity" | "shift";
+
 export const EQUATOR: {
   id: EquatorId;
   label: string;
@@ -34,6 +44,7 @@ export const EQUATOR: {
     axis: [0, -1, 0],
   },
 ];
+
 export const POLES: Record<
   PoleId,
   { label: string; job: string; axis: [number, number, number] }
@@ -49,27 +60,30 @@ export const POLES: Record<
     axis: [0, 0, -1],
   },
 };
+
 export type PathWalk = {
   id: EquatorId;
   found: string;
 };
+
 export type DiamondWalk = {
   charge: string;
   paths: Record<EquatorId, string>;
   mark: MarkKind;
   markText: string;
 };
-/** Walked on the Track-W probe. Restatement, not refusal. */
+
+/** Walked on the Track-W probe. Restatement, not refusal. Aligned to LLMVE 3.0.0 (`FML != P_L != T_tail * F`). */
 export const TRACK_W_WALK: DiamondWalk = {
   charge:
     "Host INT8 Phi-4 erank-proxy 39.996 / 39.233 on attn.o. Operator asks: is this viability P_L?",
   paths: {
     define:
-      "Track W = weight-geometry snapshot. P_L = residual-path capacity to hold, find, let fail. Shape P̂_L = dumped-mass bookkeeping. Three names, three referents.",
+      "Track W = weight-geometry snapshot. P_L = Productive Hierarchy (ordered distribution of actual productive causal contribution over the bounded relevant population; evaluated by FML = Find -> Maintain -> Let-fail, NOT T_tail * F). Shape P̂_L = dumped-mass bookkeeping. Three names, three referents.",
     redefine:
       "The operator map ‘erank-proxy → P_L’ is obtuse: the name P_L stayed in the question, the job of the word became a singular-value proxy. Identity fails on that map. The locked P_L did not move.",
     explore:
-      "Numbers exist (L0 39.996, L31 39.233, k=48, schema blob). Site is attn.o only. No hold_id / hold_m series. No residual path in the charge. Sub-agent developed geometry ore, not a viability meter.",
+      "Numbers exist (L0 39.996, L31 39.233, k=48, schema blob). Site is attn.o only. No hold_id / hold_m series. No causal contribution trajectory in the charge. Sub-agent developed geometry ore, not a Productive Hierarchy meter.",
     adapt:
       "Working claim rerooted: ‘these figures are Track W ore; P_L is unmeasured.’ Telos (measure viability) is unchanged. A new name was not needed — the old names still fit.",
   },
@@ -77,6 +91,7 @@ export const TRACK_W_WALK: DiamondWalk = {
   markText:
     "Mark: conceptual-geometry shift on the operator’s map (P_L used as erank). Semantic integrity holds on the locked glossary. The true restatement is the south pole, not a shutdown.",
 };
+
 export function isometric(
   x: number,
   y: number,

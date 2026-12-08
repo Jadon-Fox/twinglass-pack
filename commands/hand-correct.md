@@ -10,7 +10,7 @@ You are on the operator machine. **Meaning is already locked.** Do not invent a 
 - Let-fail: non-vital structure may lose under hierarchy of values. Not select. Not causally select.
 - Thumb-on-the-scale: hold-a-token, presuppose the outcome, permanent preferred-set lock.
 - Price’s Law is **not** the top variable. Shape \(T_{\mathrm{tail}}\times F\) is bookkeeping only. Operable knobs (temp/top-k/top-p) are not Price’s Law.
-- Live SSOT: `Fractal-Deployment/llmve-meaning` `meaning/INSTRUCTION_SET.md` (0.3.1) + `PATH_CHAIN_FIND_MAINTAIN_LETFAIL.md`. Old `PATH_CHAIN_FIND_HOLD_LETFAIL.md` is SUPERSEDED.
+- Live SSOT: `Fractal-Deployment/llmve-meaning` `meaning/INSTRUCTION_SET.md` (`VERSION` `3.0.0`) + `meaning/PATH_CHAIN_FIND_MAINTAIN_LETFAIL.md`. Old `PATH_CHAIN_FIND_HOLD_LETFAIL.md` is SUPERSEDED.
 ## Hunt (if they exist, change them)
 Search the workspace and sibling repos for these strings, then fix:
 ```
@@ -26,7 +26,7 @@ D1.hold
 D1.P_L_path
 ```
 **Known leftover files (orch / mirrors):**
-| Path (find under training_orchestrator or artifacts) |
+| Path (find under `/home/workspace/fractal-deployment/training_orchestrator` or artifacts) |
 |---|
 | `LLMVE_INSTRUCTION_SET_20260818.md` |
 | `LLMVE_FRESH_SSOT_ROUND_20260818.md` |
