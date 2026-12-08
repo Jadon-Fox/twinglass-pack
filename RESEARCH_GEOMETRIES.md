@@ -179,16 +179,16 @@ CONVERGENCE_ELIGIBLE =
 
 ## 6. 3D tetrahedral self-critique — mandatory before every comparison, per-agent
 
-The tetrahedron is **not** a research-spawn geometry and is **not** the Diamond.
+The **4-vertex `T1–T4` 3D Tetrahedron** is **not** a research-spawn geometry, is **not** the **2-Agent Action Diamond** (§1), is **not** the **6-vertex Octahedron** single-leg 4-equator check (`engine/diamond3d.ts` / `engine/diamond-engine.ts`), and is **not** the **Alexandrov Causal Diamond** poset interval $I(p, q) = J^+(p) \cap J^-(q)$ (`engine/causal-diamond-poset.ts`).
 
 It is a self-critique run by **each participating research agent every time two research paths are brought together for comparison**. The system does not decide "debate" versus "synthesis" beforehand; that determination is made only after both agents have completed the tetrahedral self-critique and the integrity pair has cleared the material.
 
 ### Four tracks
 
 1. **T1 — Bare Data Inscription**: what was actually measured, quoted, or observed.
-2. **T2 — Literature / Narrative Frame**: what authors, consensus, or the researcher inferred from T1.
-3. **T3 — Prior Bias / Pre-training Disentanglement**: what the model likely brought before the evidence and where RAG echo may have entered.
-4. **T4 — Current Causal Trajectory**: the mechanism the agent currently believes best accounts for the evidence.
+2. **T2 — Literature / Narrative Frame**: what authors, consensus, or the researcher inferred from T1 ($T_0$ template baseline).
+3. **T3 — Prior Bias / `retrieved_frame_echo` Disentanglement**: what the model likely brought before the evidence and whether `retrieved_frame_echo` collapsed into the retrieved template kernel $\ker G$ (`rank(G(A \ T2))` in `engine/fca-galois-lattice.ts`).
+4. **T4 — Current Causal Trajectory**: the mechanism the agent currently believes best accounts for the evidence (`rank(G(T4 \ T3)) >= 1`).
 
 The six cross-track relations test the agent **against itself**, not against its future debate partner.
 

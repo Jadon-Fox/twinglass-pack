@@ -1,9 +1,11 @@
 /**
  * Variable-centered research bus for the LLMVE Agent Research Kernel.
  *
- * This module is intentionally deterministic. It does not decide truth and it
- * does not own LLMVE meaning. It sequences admission, classifies declared
- * relationship signals, and enforces the TwinGlass pre-comparison gates.
+ * Deterministic fixed-map router over declared/measured causal relationship signals:
+ * - Does not decide truth and does not own `llmve-meaning` definitions.
+ * - Sequences admission under outside `SI ∧ LCD` integrity planes.
+ * - Supports custody-preserving `TOMBSTONE` retraction overlays (`KILL != delete`).
+ * - Enforces mandatory per-agent `T1–T4` 3D Tetrahedral Self-Critique before any meet.
  */
 
 export type EvidenceClass =
@@ -42,8 +44,17 @@ export type ResearchContribution = {
   authorityDigest: string;
 };
 
+export type TombstoneRetraction = {
+  contributionId: string;
+  retractedBy: string;
+  reason: string;
+  retractionSequence: number;
+  replacementContributionId?: string;
+};
+
 export type AdmittedContribution = ResearchContribution & {
   admissionSequence: number;
+  tombstoned?: boolean;
 };
 
 export type RelationshipClass =
@@ -112,7 +123,9 @@ export type ExperimentDiscriminator = {
 
 export class ResearchBus {
   private sequence = 0;
-  private admitted = new Map<string, AdmittedContribution>();
+  private retractionSequence = 0;
+  private readonly admitted = new Map<string, AdmittedContribution>();
+  private readonly tombstones = new Map<string, TombstoneRetraction>();
 
   admit(
     contribution: ResearchContribution,
@@ -138,21 +151,89 @@ export class ResearchBus {
     return admitted;
   }
 
+  /**
+   * Custody-preserving `TOMBSTONE` retraction overlay (`KILL != delete`):
+   * retains the original provenance record in `getCustody` while removing the
+   * contribution from active `list()` and blocking it from entering new `MeetPacket`s.
+   */
+  retract(
+    contributionId: string,
+    opts: {
+      retractedBy: string;
+      reason: string;
+      replacementContributionId?: string;
+    },
+  ): TombstoneRetraction {
+    const record = this.admitted.get(contributionId);
+    if (!record) {
+      throw new Error(`cannot tombstone unknown contribution id: ${contributionId}`);
+    }
+    if (this.tombstones.has(contributionId)) {
+      throw new Error(`contribution already tombstoned: ${contributionId}`);
+    }
+    if (!opts.retractedBy.trim() || !opts.reason.trim()) {
+      throw new Error("tombstone retraction requires non-empty retractedBy and reason");
+    }
+    if (
+      opts.replacementContributionId !== undefined &&
+      !this.admitted.has(opts.replacementContributionId)
+    ) {
+      throw new Error(
+        `replacement contribution must be admitted first: ${opts.replacementContributionId}`,
+      );
+    }
+
+    const tombstone: TombstoneRetraction = {
+      contributionId,
+      retractedBy: opts.retractedBy.trim(),
+      reason: opts.reason.trim(),
+      retractionSequence: ++this.retractionSequence,
+      ...(opts.replacementContributionId
+        ? { replacementContributionId: opts.replacementContributionId }
+        : {}),
+    };
+    this.tombstones.set(contributionId, tombstone);
+    this.admitted.set(contributionId, { ...record, tombstoned: true });
+    return tombstone;
+  }
+
+  isTombstoned(contributionId: string): boolean {
+    return this.tombstones.has(contributionId);
+  }
+
+  getTombstone(contributionId: string): TombstoneRetraction | undefined {
+    return this.tombstones.get(contributionId);
+  }
+
+  listTombstones(): TombstoneRetraction[] {
+    return [...this.tombstones.values()].sort(
+      (a, b) => a.retractionSequence - b.retractionSequence,
+    );
+  }
+
+  /** Returns active non-tombstoned contribution; use `getCustody` for retracted provenance. */
   get(contributionId: string): AdmittedContribution | undefined {
+    const rec = this.admitted.get(contributionId);
+    if (!rec || this.tombstones.has(contributionId)) return undefined;
+    return rec;
+  }
+
+  /** Preserves full audit custody even after `TOMBSTONE` retraction (`ITEM_LOST = 0`). */
+  getCustody(contributionId: string): AdmittedContribution | undefined {
     return this.admitted.get(contributionId);
   }
 
-  list(): AdmittedContribution[] {
-    return [...this.admitted.values()].sort(
-      (a, b) => a.admissionSequence - b.admissionSequence,
-    );
+  list(opts?: { includeTombstoned?: boolean }): AdmittedContribution[] {
+    const includeTombstoned = opts?.includeTombstoned ?? false;
+    return [...this.admitted.values()]
+      .filter((c) => includeTombstoned || !this.tombstones.has(c.contributionId))
+      .sort((a, b) => a.admissionSequence - b.admissionSequence);
   }
 }
 
 /**
- * Classify declared/measured relationship signals. This is deliberately not a
- * semantic LLM judge: upstream auditors/detectors produce the signals; this
- * function only applies deterministic precedence.
+ * Deterministic fixed-map precedence classifier over declared/measured causal signals
+ * (never an opaque heuristic score).
  */
 export function classifyRelationship(s: RelationshipSignals): RelationshipClass {
   if (s.referentConflict) return "SEMANTIC_CONFLICT";
@@ -167,9 +248,9 @@ export function classifyRelationship(s: RelationshipSignals): RelationshipClass 
 }
 
 /**
- * Open a TwinGlass meet only after every participant has independently passed
- * the tetrahedral self-critique and the outside SI + Data Integrity pair has
- * re-cleared the material. The packet intentionally has no selected outcome.
+ * Open a TwinGlass meet only after every active (non-tombstoned) participant has
+ * independently passed the 4-track `T1–T4` tetrahedral self-critique and the outside
+ * `SI ∧ LCD` pair has re-cleared the material.
  */
 export function buildMeetPacket(args: {
   meetId: string;
@@ -179,9 +260,17 @@ export function buildMeetPacket(args: {
   integrity: IntegrityClearance;
   semanticIntegrityHits?: string[];
   dataIntegrityHits?: string[];
+  bus?: ResearchBus;
 }): MeetPacket {
   if (args.contributions.length < 2) {
     throw new Error("meet requires at least two admitted contributions");
+  }
+  for (const c of args.contributions) {
+    if (c.tombstoned || args.bus?.isTombstoned(c.contributionId)) {
+      throw new Error(
+        `cannot include tombstoned contribution in meet packet: ${c.contributionId}`,
+      );
+    }
   }
   if (!args.integrity.semanticIntegrityClear || !args.integrity.dataIntegrityClear) {
     throw new Error("pre-comparison integrity clearance incomplete");
